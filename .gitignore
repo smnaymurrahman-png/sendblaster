@@ -1,0 +1,26 @@
+# macOS junk
+.DS_Store
+
+# Secrets / environment files — NEVER commit these
+.env
+.env.*
+*.pem
+*.key
+
+# Laravel (server)
+/server/vendor/
+/server/node_modules/
+/server/storage/*.key
+/server/public/storage
+
+# Python (desktop app)
+__pycache__/
+*.pyc
+.venv/
+venv/
+/desktop/build/
+/desktop/dist/
+
+# Editor / IDE
+.idea/
+*.swp

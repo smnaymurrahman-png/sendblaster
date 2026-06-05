@@ -1,0 +1,24 @@
+<?php
+
+use App\Http\Controllers\Api\AccessCodeController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+// Step 1 login: email + password. Open (no token needed) so users can sign in.
+Route::post('/login', [AuthController::class, 'login']);
+
+// Routes below require a valid login "pass" (Sanctum token).
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+
+    // Admin/manager generates today's access code for a team member.
+    Route::post('/access-codes', [AccessCodeController::class, 'generate']);
+
+    // Admin views the team roster / creates a new team member.
+    Route::get('/users', [UserController::class, 'index']);
+    Route::post('/users', [UserController::class, 'store']);
+});
