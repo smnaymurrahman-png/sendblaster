@@ -37,6 +37,14 @@ class AuthController extends Controller
             ]);
         }
 
+        // Account must not be blocked by an admin. We check this AFTER the
+        // password so we never reveal account status to a wrong guesser.
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => ['This account has been disabled. Contact your admin.'],
+            ]);
+        }
+
         // Password is correct. Now require a valid access code for THIS user:
         // it must match, and not be past its nightly cut-off.
         $accessCode = AccessCode::where('user_id', $user->id)

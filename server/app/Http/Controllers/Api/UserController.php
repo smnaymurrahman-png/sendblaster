@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccessCode;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class UserController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
+            'is_active' => $user->is_active,
             'created_at' => $user->created_at->toDateTimeString(),
         ]);
 
@@ -79,5 +81,54 @@ class UserController extends Controller
                 'role' => $user->role,
             ],
         ], 201);
+    }
+
+    /**
+     * Block or unblock a team member (the admin "kill switch").
+     * Only an admin may do this. Disabling a user instantly logs them out.
+     */
+    public function setStatus(Request $request, int $id): JsonResponse
+    {
+        $actor = $request->user();
+
+        // Only admins can block/unblock.
+        if ($actor->role !== 'admin') {
+            return response()->json([
+                'message' => 'Only an admin can enable or disable team members.',
+            ], 403);
+        }
+
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $target = User::findOrFail($id);
+
+        // Safety: an admin cannot disable their own account (would lock
+        // themselves out of the whole system).
+        if ($target->id === $actor->id && ! $data['is_active']) {
+            return response()->json([
+                'message' => 'You cannot disable your own account.',
+            ], 422);
+        }
+
+        $target->is_active = $data['is_active'];
+        $target->save();
+
+        // When blocking: immediately revoke their login passes AND clear any
+        // active access code, so their app stops working right away.
+        if (! $data['is_active']) {
+            $target->tokens()->delete();
+            AccessCode::where('user_id', $target->id)->delete();
+        }
+
+        return response()->json([
+            'message' => $data['is_active'] ? 'Team member re-enabled.' : 'Team member disabled.',
+            'user' => [
+                'id' => $target->id,
+                'name' => $target->name,
+                'is_active' => $target->is_active,
+            ],
+        ]);
     }
 }

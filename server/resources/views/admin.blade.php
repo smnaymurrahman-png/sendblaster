@@ -58,6 +58,11 @@
         .codechip { display: inline-block; background: #022c22; border: 1px solid #166534; color: #fff; padding: 4px 11px; border-radius: 6px; font-size: 15px; letter-spacing: 2px; font-weight: 700; user-select: all; }
         .codehint { font-size: 11px; color: #64748b; margin-top: 3px; }
         .coderr { color: #fca5a5; font-size: 12px; }
+        .stActive { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #14532d; color: #bbf7d0; }
+        .stBlocked { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #7f1d1d; color: #fecaca; }
+        .blockBtn { margin-left: 8px; background: transparent; color: #fca5a5; border: 1px solid #7f1d1d; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .enableBtn { margin-left: 8px; background: transparent; color: #86efac; border: 1px solid #166534; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .youtag { margin-left: 8px; color: #64748b; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -105,7 +110,7 @@
             <div class="msg" id="loading">Loading your team…</div>
             <table id="table" style="display:none;">
                 <thead>
-                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Today's Code</th></tr>
+                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Today's Code</th><th>Status</th></tr>
                 </thead>
                 <tbody id="rows"></tbody>
             </table>
@@ -153,6 +158,20 @@
 
                 data.users.forEach(function (u) {
                     const joined = u.created_at ? String(u.created_at).slice(0, 10) : '—';
+
+                    // Status cell: your own row shows "(you)" with no button;
+                    // others get a Disable (if active) or Enable (if blocked) button.
+                    let statusCell;
+                    if (me && me.id === u.id) {
+                        statusCell = '<span class="stActive">Active</span><span class="youtag">(you)</span>';
+                    } else if (u.is_active) {
+                        statusCell = '<span class="stActive">Active</span>' +
+                            '<button class="blockBtn" data-id="' + u.id + '" data-name="' + u.name + '">Disable</button>';
+                    } else {
+                        statusCell = '<span class="stBlocked">Blocked</span>' +
+                            '<button class="enableBtn" data-id="' + u.id + '">Enable</button>';
+                    }
+
                     const tr = document.createElement('tr');
                     tr.innerHTML =
                         '<td>' + u.id + '</td>' +
@@ -160,7 +179,8 @@
                         '<td>' + u.email + '</td>' +
                         '<td><span class="role ' + u.role + '">' + u.role + '</span></td>' +
                         '<td>' + joined + '</td>' +
-                        '<td class="codecell"><button class="codeBtn" data-id="' + u.id + '">🔑 Generate</button></td>';
+                        '<td class="codecell"><button class="codeBtn" data-id="' + u.id + '">🔑 Generate</button></td>' +
+                        '<td>' + statusCell + '</td>';
                     rows.appendChild(tr);
                 });
 
@@ -215,6 +235,52 @@
                 btn.textContent = '🔑 Generate';
                 cell.querySelector('.coderr') || cell.insertAdjacentHTML('beforeend',
                     '<div class="coderr">No server</div>');
+            }
+        });
+
+        // ── Disable / re-enable a team member (kill switch) ─────────────
+        document.getElementById('rows').addEventListener('click', async function (e) {
+            const block = e.target.closest('.blockBtn');
+            const enable = e.target.closest('.enableBtn');
+            if (!block && !enable) return;
+
+            const btn = block || enable;
+            const userId = btn.getAttribute('data-id');
+            const makeActive = !!enable; // Enable button => activate; Disable => block
+
+            if (block) {
+                const name = btn.getAttribute('data-name') || 'this person';
+                if (!confirm('Disable ' + name + '? They will be logged out immediately and cannot log back in until you re-enable them.')) {
+                    return;
+                }
+            }
+
+            btn.disabled = true;
+            btn.textContent = '…';
+
+            try {
+                const res = await fetch('/api/users/' + userId + '/status', {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ is_active: makeActive })
+                });
+
+                if (res.ok) {
+                    loadTeam(); // refresh so the badge + button flip
+                } else {
+                    const data = await res.json();
+                    alert(data.message || 'Could not change this user.');
+                    btn.disabled = false;
+                    btn.textContent = makeActive ? 'Enable' : 'Disable';
+                }
+            } catch (err) {
+                alert('Could not reach the server.');
+                btn.disabled = false;
+                btn.textContent = makeActive ? 'Enable' : 'Disable';
             }
         });
 

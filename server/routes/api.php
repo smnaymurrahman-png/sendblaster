@@ -21,4 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin views the team roster / creates a new team member.
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
+
+    // Admin blocks/unblocks a team member (the kill switch).
+    Route::patch('/users/{id}/status', [UserController::class, 'setStatus']);
 });
