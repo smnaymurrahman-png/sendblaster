@@ -5,7 +5,8 @@
 | Decision | Choice | Notes |
 |---|---|---|
 | Default send mode | **Personalized** | One email per person, merge fields like `{full_name}`. BCC and personalization conflict — pick ONE mode per campaign, never mix silently. |
-| Team devices | **Personal** | Team members use their own computers → lighter-touch device fingerprinting + careful privacy handling. |
+| Team devices | **Personal** | Team members use their own computers. |
+| Device fingerprinting | **Dropped** (2026-06-06) | Not needed. The admin kill switch (instant disable from the server) already covers the main security need, and skipping it avoids privacy concerns on personal computers. |
 
 ## The most important design rule
 
@@ -19,7 +20,7 @@ campaign via a clear toggle. Never silently mix them.
 - **Phase 0** — Foundations: tools installed, project folder, Git, decisions. ← we are here
 - **Phase 1** — Server brain: Laravel + MySQL + login + access codes + API.
 - **Phase 2** — Admin web panel.
-- **Phase 3** — Desktop app shell (login + device + layout).
+- **Phase 3** — Desktop app shell (login + layout). *(Device fingerprinting dropped — see decisions above.)*
 - **Phase 4** — Upload & compose features (SMTP, list, email body).
 - **Phase 5** — Sending engine (rotation, limits, duplicate protection, scheduling).
 - **Phase 6** — Monitoring, notifications, reports.
