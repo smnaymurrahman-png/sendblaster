@@ -1,18 +1,16 @@
 """
-The TECMS desktop login screen.
+The TECMS desktop login screen — two-panel light design.
 
-Three boxes — email, password, today's access code — and a Log In button.
-It calls the server's /api/login. On success it emits `logged_in` with the
-login token and the user's details, which the main app uses to switch to the
-home screen.
+Left: the sign-in form (logo, Welcome back, email/password/access-code,
+gradient "Sign in" button). Right: the blue gradient marketing panel with a
+headline and three stats. Matches tecms-user-app.jsx.
 
-The actual network call runs on a background worker (LoginWorker) so the
-window stays responsive while it waits for the server to answer.
+The network call runs on a background worker so the window stays responsive.
 """
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
-    QFrame,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -21,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
+import theme
 
 
 class LoginWorker(QThread):
@@ -40,85 +39,175 @@ class LoginWorker(QThread):
 
 
 class LoginWindow(QWidget):
-    """The login screen widget."""
+    """The login screen widget (two-panel light layout)."""
 
     logged_in = Signal(str, dict)  # (token, user)
 
     def __init__(self):
         super().__init__()
-        # Make this widget paint its stylesheet background across the whole
-        # surface (a plain QWidget won't, by default).
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._worker = None
         self._build_ui()
+        # This screen uses the new light design (overrides the dark global theme).
+        self.setStyleSheet(theme.LOGIN_STYLE)
 
     def _build_ui(self):
-        # Outer layout centres a fixed-width "card" in the window.
-        outer = QVBoxLayout(self)
-        outer.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
-        card = QFrame()
-        card.setObjectName("card")
-        card.setFixedWidth(360)
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(28, 28, 28, 28)
-        layout.setSpacing(8)
+        outer.addWidget(self._left_panel(), 1)
+        outer.addWidget(self._right_panel(), 1)
 
-        brand = QLabel("TECMS")
-        brand.setObjectName("brand")
-        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    # ── Left: the sign-in form ──────────────────────────────────────────
+    def _left_panel(self):
+        left = QWidget()
+        left.setObjectName("loginLeft")
+        left.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        wrap = QVBoxLayout(left)
+        wrap.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        title = QLabel("Sign in")
-        title.setObjectName("title")
+        form = QWidget()
+        form.setFixedWidth(360)
+        v = QVBoxLayout(form)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
 
-        subtitle = QLabel("Email, password, and today's access code.")
-        subtitle.setObjectName("subtitle")
+        # Logo + brand
+        logo_row = QHBoxLayout()
+        logo_row.setSpacing(12)
+        logo_row.setContentsMargins(0, 0, 0, 0)
+        mark = QLabel("N")
+        mark.setObjectName("logoMark")
+        mark.setFixedSize(46, 46)
+        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brand_col = QVBoxLayout()
+        brand_col.setSpacing(0)
+        brand_name = QLabel("TECMS")
+        brand_name.setObjectName("brandName")
+        brand_sub = QLabel("Nebs-IT Solution")
+        brand_sub.setObjectName("brandSub")
+        brand_col.addWidget(brand_name)
+        brand_col.addWidget(brand_sub)
+        logo_row.addWidget(mark)
+        logo_row.addLayout(brand_col)
+        logo_row.addStretch()
+        v.addLayout(logo_row)
+        v.addSpacing(28)
 
+        welcome = QLabel("Welcome back")
+        welcome.setObjectName("welcome")
+        welcome_sub = QLabel("Sign in to your campaign workspace.")
+        welcome_sub.setObjectName("welcomeSub")
+        v.addWidget(welcome)
+        v.addSpacing(6)
+        v.addWidget(welcome_sub)
+        v.addSpacing(24)
+
+        # Fields
         self.email = QLineEdit()
-        self.email.setPlaceholderText("you@example.com")
-
+        self.email.setPlaceholderText("you@nebs-it.com")
         self.password = QLineEdit()
         self.password.setPlaceholderText("Your password")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
-
         self.code = QLineEdit()
-        self.code.setPlaceholderText("6-digit access code")
+        self.code.setPlaceholderText("Enter today's one-time code")
         self.code.setMaxLength(6)
 
-        self.button = QPushButton("Log In")
-        self.button.setObjectName("primary")
+        self._add_field(v, "Email address", self.email)
+        self._add_field(v, "Password", self.password)
+        self._add_field(v, "Access code", self.code,
+                        "Issued daily by your admin or manager.")
+
+        self.button = QPushButton("Sign in  →")
+        self.button.setObjectName("signinBtn")
         self.button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.button.clicked.connect(self._submit)
+        v.addWidget(self.button)
 
         self.message = QLabel("")
-        self.message.setObjectName("message")
+        self.message.setObjectName("loginMsg")
         self.message.setWordWrap(True)
         self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.message.hide()
+        v.addSpacing(8)
+        v.addWidget(self.message)
 
-        layout.addWidget(brand)
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-        layout.addSpacing(8)
-        layout.addWidget(QLabel("Email"))
-        layout.addWidget(self.email)
-        layout.addSpacing(4)
-        layout.addWidget(QLabel("Password"))
-        layout.addWidget(self.password)
-        layout.addSpacing(4)
-        layout.addWidget(QLabel("Today's Access Code"))
-        layout.addWidget(self.code)
-        layout.addWidget(self.button)
-        layout.addWidget(self.message)
+        foot = QLabel("v1.0 · Windows & Linux · secured by JWT")
+        foot.setObjectName("loginFoot")
+        foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addSpacing(14)
+        v.addWidget(foot)
 
-        outer.addWidget(card)
-
-        # Pressing Enter in any box submits the form.
         for box in (self.email, self.password, self.code):
             box.returnPressed.connect(self._submit)
 
-        # styling comes from the shared global theme (see theme.py)
+        wrap.addWidget(form, alignment=Qt.AlignmentFlag.AlignCenter)
+        return left
 
+    def _add_field(self, layout, label_text, widget, hint_text=None):
+        label = QLabel(label_text)
+        label.setObjectName("fieldLabel")
+        layout.addWidget(label)
+        layout.addSpacing(7)
+        layout.addWidget(widget)
+        if hint_text:
+            hint = QLabel(hint_text)
+            hint.setObjectName("fieldHint")
+            hint.setWordWrap(True)
+            layout.addSpacing(6)
+            layout.addWidget(hint)
+        layout.addSpacing(16)
+
+    # ── Right: the gradient marketing panel ─────────────────────────────
+    def _right_panel(self):
+        right = QWidget()
+        right.setObjectName("loginRight")
+        right.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        wrap = QVBoxLayout(right)
+        wrap.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wrap.setContentsMargins(48, 48, 48, 48)
+
+        hero = QWidget()
+        hero.setFixedWidth(400)
+        v = QVBoxLayout(hero)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+
+        title = QLabel("Run your daily email campaigns, beautifully.")
+        title.setObjectName("heroTitle")
+        title.setWordWrap(True)
+        para = QLabel(
+            "Upload senders and lists, personalize every message, and launch "
+            "scheduled campaigns — all under full admin oversight."
+        )
+        para.setObjectName("heroPara")
+        para.setWordWrap(True)
+        v.addWidget(title)
+        v.addSpacing(16)
+        v.addWidget(para)
+        v.addSpacing(36)
+
+        stats = QHBoxLayout()
+        stats.setSpacing(26)
+        for num, label in [("350", "Emails/campaign"), ("10", "SMTP senders"),
+                           ("20k", "Leads/list")]:
+            col = QVBoxLayout()
+            col.setSpacing(2)
+            n = QLabel(num)
+            n.setObjectName("statNum")
+            lab = QLabel(label)
+            lab.setObjectName("statLabel")
+            col.addWidget(n)
+            col.addWidget(lab)
+            stats.addLayout(col)
+        stats.addStretch()
+        v.addLayout(stats)
+
+        wrap.addWidget(hero, alignment=Qt.AlignmentFlag.AlignCenter)
+        return right
+
+    # ── Behaviour (unchanged) ───────────────────────────────────────────
     def _submit(self):
         email = self.email.text().strip()
         password = self.password.text()
@@ -143,12 +232,11 @@ class LoginWindow(QWidget):
 
     def _set_busy(self, busy):
         self.button.setDisabled(busy)
-        self.button.setText("Checking…" if busy else "Log In")
+        self.button.setText("Checking…" if busy else "Sign in  →")
 
     def _show_message(self, text, ok):
         self.message.setText(text)
         self.message.setProperty("state", "ok" if ok else "err")
-        # Re-apply the stylesheet so the new state colour takes effect.
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()

@@ -179,3 +179,78 @@ QScrollBar::handle:vertical {{ background: #34343d; border-radius: 5px; min-heig
 QScrollBar::handle:vertical:hover {{ background: #42424d; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
+
+
+# ============================================================================
+# NEW LIGHT DESIGN SYSTEM (from tecms-user-app.jsx reference).
+# Being rolled out one screen at a time. Each converted screen applies the
+# relevant *_STYLE below to itself, overriding the dark global STYLE, until the
+# whole app is converted and the global flips to light.
+# ============================================================================
+
+L_CANVAS = "#eaf0fa"
+L_SURFACE = "#ffffff"
+L_SURFACE2 = "#f4f8fe"
+L_INSET = "#eef3fc"
+L_BORDER = "#e4ebf6"
+L_BORDER_STRONG = "#d3deef"
+L_INK = "#0c1729"
+L_INK2 = "#566377"
+L_INK3 = "#8b99af"
+L_BRAND = "#2f6bff"
+L_BRAND_INK = "#1b3fb0"
+L_BRAND_SOFT = "#e9f1ff"
+
+# Fonts: the reference uses Space Grotesk + Inter Tight; fall back to system
+# fonts when those aren't installed (can be bundled later for a pixel-match).
+L_DISPLAY = '"Space Grotesk", "Segoe UI", -apple-system, sans-serif'
+L_UI = '"Inter Tight", "Segoe UI", -apple-system, sans-serif'
+L_MONO = '"JetBrains Mono", "SF Mono", Menlo, monospace'
+
+# The signature multi-stop brand gradient (royal blue → indigo → cyan).
+L_GRAD = ("qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2f6bff, "
+          "stop:0.38 #3b5bf5, stop:0.68 #4f46e5, stop:1 #0bb3e6)")
+L_GRAD_BTN = "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2f6bff, stop:1 #2453ec)"
+L_GRAD_BTN_HOVER = "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2657f0, stop:1 #1c45cf)"
+
+
+LOGIN_STYLE = f"""
+/* Two-panel login (light) */
+/* All containers transparent so the panel backgrounds show through; the
+   panel id-selectors below override this with their own backgrounds. */
+QWidget {{ background: transparent; }}
+#loginLeft {{ background: qradialgradient(cx:0.15, cy:0.0, radius:1.2, fx:0.15, fy:0.0,
+              stop:0 #dce8ff, stop:0.6 {L_CANVAS}); }}
+#loginRight {{ background: {L_GRAD}; }}
+QLabel {{ background: transparent; color: {L_INK}; font-family: {L_UI}; }}
+
+#logoMark {{ background: {L_GRAD}; color: #ffffff; font-family: {L_DISPLAY};
+            font-weight: 700; font-size: 22px; border-radius: 14px; }}
+#brandName {{ font-family: {L_DISPLAY}; font-weight: 700; font-size: 20px; color: {L_INK}; }}
+#brandSub {{ color: {L_INK3}; font-size: 12px; }}
+#welcome {{ font-family: {L_DISPLAY}; font-size: 28px; font-weight: 700; color: {L_INK}; }}
+#welcomeSub {{ color: {L_INK2}; font-size: 14px; }}
+
+#fieldLabel {{ color: {L_INK2}; font-size: 13px; font-weight: 600; }}
+#fieldHint {{ color: {L_INK3}; font-size: 12px; }}
+#loginLeft QLineEdit {{ background: {L_SURFACE2}; border: 1.5px solid {L_BORDER};
+                       border-radius: 11px; padding: 11px 14px; color: {L_INK};
+                       font-family: {L_UI}; font-size: 14px; }}
+#loginLeft QLineEdit:focus {{ background: {L_SURFACE}; border: 1.5px solid {L_BRAND}; }}
+
+#signinBtn {{ background: {L_GRAD_BTN}; color: #ffffff; border: 0; border-radius: 11px;
+             padding: 13px; font-family: {L_UI}; font-size: 15px; font-weight: 700; }}
+#signinBtn:hover {{ background: {L_GRAD_BTN_HOVER}; }}
+#signinBtn:disabled {{ background: #9db8f0; color: #eef3fc; }}
+
+#loginFoot {{ color: {L_INK3}; font-size: 11px; font-family: {L_MONO}; }}
+#loginMsg {{ font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; }}
+#loginMsg[state="ok"] {{ background: #e4f7ed; color: #0ea05a; }}
+#loginMsg[state="err"] {{ background: #fdecec; color: #e0413c; }}
+
+/* Right gradient panel content */
+#heroTitle {{ color: #ffffff; font-family: {L_DISPLAY}; font-size: 30px; font-weight: 700; }}
+#heroPara {{ color: rgba(255,255,255,0.92); font-size: 14px; font-family: {L_UI}; }}
+#statNum {{ color: #ffffff; font-family: {L_DISPLAY}; font-size: 28px; font-weight: 700; }}
+#statLabel {{ color: rgba(255,255,255,0.85); font-size: 12px; font-family: {L_UI}; }}
+"""
