@@ -89,10 +89,25 @@ def get_smtp(token):
 
 def upload_smtp(token, accounts):
     """
-    Save a fresh set of sender accounts (replaces today's set).
-    `accounts` is a list of {'email': ..., 'password': ...} dicts.
+    Add sender accounts from a file (adds to the list, skips duplicates,
+    up to 10). `accounts` is a list of {'email': ..., 'password': ...} dicts.
     """
     return _request("POST", "/api/smtp", token, {"accounts": accounts})
+
+
+def add_smtp(token, email, password):
+    """Add one sender account typed in by hand."""
+    return _request("POST", "/api/smtp/add", token, {"email": email, "password": password})
+
+
+def remove_smtp(token, account_id):
+    """Remove one sender account by id."""
+    return _request("DELETE", f"/api/smtp/{account_id}", token)
+
+
+def clear_smtp(token):
+    """Remove all sender accounts."""
+    return _request("DELETE", "/api/smtp", token)
 
 
 def get_leads(token):

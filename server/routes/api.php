@@ -29,9 +29,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin blocks/unblocks a team member (the kill switch).
     Route::patch('/users/{id}/status', [UserController::class, 'setStatus']);
 
-    // Sender (SMTP) accounts: list today's, or upload a fresh set (max 10).
+    // Sender (SMTP) accounts (max 10): list, upload a file, add one by hand,
+    // remove one, or clear all.
     Route::get('/smtp', [SmtpAccountController::class, 'index']);
     Route::post('/smtp', [SmtpAccountController::class, 'store']);
+    Route::post('/smtp/add', [SmtpAccountController::class, 'add']);
+    Route::delete('/smtp/{id}', [SmtpAccountController::class, 'destroy']);
+    Route::delete('/smtp', [SmtpAccountController::class, 'clear']);
 
     // Email list (recipients): list today's, or upload a fresh set.
     Route::get('/leads', [LeadController::class, 'index']);

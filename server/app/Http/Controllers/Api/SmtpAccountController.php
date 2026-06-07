@@ -18,61 +18,152 @@ class SmtpAccountController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $accounts = SmtpAccount::where('user_id', $request->user()->id)
-            ->where('expires_at', '>', now())
-            ->orderBy('id')
-            ->get()
-            ->map(fn (SmtpAccount $a) => [
-                'id' => $a->id,
-                'email' => $a->email,
-            ]);
-
-        return response()->json([
-            'count' => $accounts->count(),
-            'max' => self::MAX_ACCOUNTS,
-            'accounts' => $accounts,
-        ]);
+        return $this->listResponse($request->user()->id);
     }
 
     /**
-     * Replace today's sender accounts with an uploaded set (email;password
-     * rows already parsed by the app). Up to 10. Passwords are stored encrypted
-     * and expire tonight, so yesterday's set never lingers.
+     * Add a set of sender accounts from an uploaded file (email;password rows
+     * already parsed by the app). Adds to the existing list (does not replace),
+     * skipping duplicates and stopping at the 10-account limit.
      */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'accounts' => ['required', 'array', 'min:1', 'max:' . self::MAX_ACCOUNTS],
+            'accounts' => ['required', 'array', 'min:1'],
             'accounts.*.email' => ['required', 'email'],
             'accounts.*.password' => ['required', 'string'],
         ]);
 
         $user = $request->user();
+        $existing = $this->currentEmails($user->id);
+        $count = count($existing);
         $expiresAt = now()->endOfDay();
 
-        // A fresh upload replaces the whole set for this user.
-        SmtpAccount::where('user_id', $user->id)->delete();
-
+        $added = 0;
+        $skipped = 0;
         foreach ($data['accounts'] as $row) {
+            $emailKey = strtolower($row['email']);
+            if ($count >= self::MAX_ACCOUNTS || in_array($emailKey, $existing, true)) {
+                $skipped++;
+                continue;
+            }
             SmtpAccount::create([
                 'user_id' => $user->id,
                 'email' => $row['email'],
                 'password' => $row['password'], // encrypted by the model cast
                 'expires_at' => $expiresAt,
             ]);
+            $existing[] = $emailKey;
+            $count++;
+            $added++;
         }
 
-        $accounts = SmtpAccount::where('user_id', $user->id)
+        $message = "Added {$added} sender(s).";
+        if ($skipped > 0) {
+            $message .= " Skipped {$skipped} (duplicates or over the {$this->maxText()} limit).";
+        }
+
+        return $this->listResponse($user->id, $message, 201);
+    }
+
+    /**
+     * Add ONE sender account typed in by hand.
+     */
+    public function add(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = $request->user();
+        $existing = $this->currentEmails($user->id);
+
+        if (count($existing) >= self::MAX_ACCOUNTS) {
+            return response()->json(
+                ['message' => "You already have the maximum of " . self::MAX_ACCOUNTS . " senders."],
+                422
+            );
+        }
+        if (in_array(strtolower($data['email']), $existing, true)) {
+            return response()->json(['message' => 'That sender is already in your list.'], 422);
+        }
+
+        SmtpAccount::create([
+            'user_id' => $user->id,
+            'email' => $data['email'],
+            'password' => $data['password'], // encrypted by the model cast
+            'expires_at' => now()->endOfDay(),
+        ]);
+
+        return $this->listResponse($user->id, 'Sender added.', 201);
+    }
+
+    /**
+     * Remove one sender account by id (must belong to the user).
+     */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+
+        $account = SmtpAccount::where('id', $id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $account) {
+            return response()->json(['message' => 'That sender was not found.'], 404);
+        }
+
+        $account->delete();
+
+        return $this->listResponse($user->id, 'Sender removed.');
+    }
+
+    /**
+     * Remove all of the user's sender accounts.
+     */
+    public function clear(Request $request): JsonResponse
+    {
+        SmtpAccount::where('user_id', $request->user()->id)->delete();
+
+        return $this->listResponse($request->user()->id, 'All senders cleared.');
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────
+
+    /** Lowercased emails of the user's current (non-expired) senders. */
+    private function currentEmails(int $userId): array
+    {
+        return SmtpAccount::where('user_id', $userId)
+            ->where('expires_at', '>', now())
+            ->pluck('email')
+            ->map(fn ($email) => strtolower($email))
+            ->all();
+    }
+
+    /** A standard list response, optionally with a message + status. */
+    private function listResponse(int $userId, ?string $message = null, int $status = 200): JsonResponse
+    {
+        $accounts = SmtpAccount::where('user_id', $userId)
             ->where('expires_at', '>', now())
             ->orderBy('id')
             ->get()
             ->map(fn (SmtpAccount $a) => ['id' => $a->id, 'email' => $a->email]);
 
-        return response()->json([
-            'message' => $accounts->count() . ' sender account(s) saved. They expire tonight.',
+        $payload = [
             'count' => $accounts->count(),
             'max' => self::MAX_ACCOUNTS,
             'accounts' => $accounts,
-        ], 201);
+        ];
+        if ($message !== null) {
+            $payload['message'] = $message;
+        }
+
+        return response()->json($payload, $status);
+    }
+
+    private function maxText(): int
+    {
+        return self::MAX_ACCOUNTS;
     }
 }
