@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -22,9 +23,6 @@ from PySide6.QtWidgets import (
 import api_client
 from send_dialog import SendDialog
 from worker import ApiWorker
-
-# Test Mode is forced on for now — live sending is a deliberate later step.
-TEST_MODE = True
 
 
 class CampaignPage(QWidget):
@@ -55,8 +53,9 @@ class CampaignPage(QWidget):
         self.summary.setObjectName("count")
 
         self.testbanner = QLabel(
-            "🧪  Test Mode is ON — running a campaign only simulates it. "
-            "No real emails are sent. (Live sending unlocks in a later step.)"
+            "Test run = simulate only (no emails). Send live = really email the "
+            "recipients. Always Test run first, and send a test email to yourself "
+            "(Email SMTP) before going live."
         )
         self.testbanner.setObjectName("testbanner")
         self.testbanner.setWordWrap(True)
@@ -140,7 +139,7 @@ class CampaignPage(QWidget):
         card.setObjectName("card")
         row = QHBoxLayout(card)
         row.setContentsMargins(16, 14, 16, 14)
-        row.setSpacing(14)
+        row.setSpacing(10)
 
         left = QVBoxLayout()
         left.setSpacing(2)
@@ -159,7 +158,7 @@ class CampaignPage(QWidget):
 
         # Sender picker.
         picker = QComboBox()
-        picker.setFixedWidth(220)
+        picker.setFixedWidth(190)
         picker.addItem("— choose sender —", None)
         for s in self._senders:
             picker.addItem(s["email"], s["id"])
@@ -180,16 +179,23 @@ class CampaignPage(QWidget):
         status.setFixedWidth(74)
         status.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        send_btn = QPushButton("Test run" if TEST_MODE else "Send")
-        send_btn.setObjectName("send")
-        send_btn.setEnabled(bool(c.get("ready")))
-        send_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        send_btn.clicked.connect(lambda _=False, camp=c: self._send(camp))
+        test_btn = QPushButton("Test run")
+        test_btn.setObjectName("send")
+        test_btn.setEnabled(bool(c.get("ready")))
+        test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        test_btn.clicked.connect(lambda _=False, camp=c: self._run_campaign(camp, test=True))
+
+        live_btn = QPushButton("Send live")
+        live_btn.setObjectName("sendlive")
+        live_btn.setEnabled(bool(c.get("ready")))
+        live_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        live_btn.clicked.connect(lambda _=False, camp=c: self._run_campaign(camp, test=False))
 
         row.addLayout(left, 1)
         row.addWidget(picker)
         row.addWidget(status)
-        row.addWidget(send_btn)
+        row.addWidget(test_btn)
+        row.addWidget(live_btn)
         return card
 
     def _status_badge(self, c):
@@ -210,8 +216,24 @@ class CampaignPage(QWidget):
         self._worker.done.connect(lambda ok, data: self.refresh())
         self._worker.start()
 
-    def _send(self, campaign):
-        dialog = SendDialog(self, self._token, campaign, test_mode=TEST_MODE)
+    def _run_campaign(self, campaign, test):
+        # A real send asks for confirmation first — it can't be undone.
+        if not test:
+            count = campaign["recipients"]
+            sender = campaign.get("sender_email", "?")
+            reply = QMessageBox.question(
+                self,
+                "Send real emails?",
+                f"This will send {count} REAL emails to people "
+                f"{campaign['lead_start']}–{campaign['lead_end']} from {sender}.\n\n"
+                f"This actually emails them and cannot be undone. Continue?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+        dialog = SendDialog(self, self._token, campaign, test_mode=test)
         dialog.exec()
         self.refresh()  # reflect the new tested/sent status
 
@@ -237,8 +259,11 @@ _STYLE = """
               padding: 5px; font-size: 12px; font-weight: 700; }
     #draft { background: #334155; color: #cbd5e1; border-radius: 14px;
              padding: 5px; font-size: 12px; font-weight: 700; }
-    #send { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-            padding: 8px 14px; font-size: 12px; font-weight: 700; }
-    #send:disabled { background: #1e293b; color: #475569; }
+    #send { background: transparent; color: #c7d2fe; border: 1px solid #4f46e5;
+            border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 700; }
+    #send:disabled { border-color: #1e293b; color: #475569; }
+    #sendlive { background: #16a34a; color: #fff; border: 0; border-radius: 8px;
+                padding: 8px 14px; font-size: 12px; font-weight: 700; }
+    #sendlive:disabled { background: #1e293b; color: #475569; }
     QScrollArea { background: transparent; }
 """

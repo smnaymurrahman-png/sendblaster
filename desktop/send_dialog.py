@@ -81,12 +81,12 @@ class SendDialog(QDialog):
 
     def _on_progress(self, index, email, status):
         self.bar.setValue(index)
-        if status.startswith("would send") or status == "sent":
-            self._sent += 1
-        elif "duplicate" in status:
+        if "duplicate" in status:
             self._skipped += 1
-        else:
+        elif status.startswith("failed") or "error" in status:
             self._failed += 1
+        else:  # "would send ✓" (test) or "sent ✓" (live)
+            self._sent += 1
         self.log.append(f"[{index}] {email} — {status}")
         self.tally.setText(
             f"{index} of {self._total}   ·   {self._sent} ok · "

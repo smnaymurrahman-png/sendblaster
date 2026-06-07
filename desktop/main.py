@@ -19,7 +19,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("TECMS — Desktop App")
-        self.resize(900, 600)
+        self.resize(1040, 640)
 
         self.token = None
         self.app_view = None

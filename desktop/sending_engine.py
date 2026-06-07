@@ -47,15 +47,10 @@ def smtp_host_for(email):
     return ("smtp." + domain, 587)
 
 
-def send_email(sender_email, sender_password, to_email, subject, body, is_html):
-    """
-    Send one real email via SMTP (STARTTLS). Raises on failure so the caller
-    can show the reason. Returns nothing on success.
-    """
-    host, port = smtp_host_for(sender_email)
-
+def build_message(from_email, to_email, subject, body, is_html):
+    """Build one EmailMessage (plain or HTML)."""
     message = EmailMessage()
-    message["From"] = sender_email
+    message["From"] = from_email
     message["To"] = to_email
     message["Subject"] = subject or "(no subject)"
     if is_html:
@@ -63,7 +58,16 @@ def send_email(sender_email, sender_password, to_email, subject, body, is_html):
         message.add_alternative(body, subtype="html")
     else:
         message.set_content(body)
+    return message
 
+
+def send_email(sender_email, sender_password, to_email, subject, body, is_html):
+    """
+    Send one real email via SMTP (STARTTLS). Raises on failure so the caller
+    can show the reason. Returns nothing on success.
+    """
+    host, port = smtp_host_for(sender_email)
+    message = build_message(sender_email, to_email, subject, body, is_html)
     context = ssl.create_default_context()
     with smtplib.SMTP(host, port, timeout=30) as server:
         server.starttls(context=context)
@@ -132,12 +136,13 @@ class SendWorker(QThread):
     # final summary dict: {sent, skipped, failed, test, error}
     finished = Signal(dict)
 
-    def __init__(self, token, campaign, test_mode=True, delay_seconds=0.04):
+    def __init__(self, token, campaign, test_mode=True, delay_seconds=None):
         super().__init__()
         self._token = token
         self._campaign = campaign
         self._test = test_mode
-        self._delay = delay_seconds
+        # A real send paces itself; a test run can go fast.
+        self._delay = delay_seconds if delay_seconds is not None else (0.04 if test_mode else 2.0)
         self._stop = False
 
     def stop(self):
@@ -152,8 +157,7 @@ class SendWorker(QThread):
         if not ok:
             self.finished.emit({"error": leads_data.get("message", "Could not load list.")})
             return
-        all_leads = leads_data.get("leads", [])
-        slice_leads = all_leads[start - 1:end]
+        slice_leads = leads_data.get("leads", [])[start - 1:end]
 
         ok, body = api_client.get_email_body(self._token)
         if not ok:
@@ -163,6 +167,28 @@ class SendWorker(QThread):
         subject_t = body.get("subject", "")
         body_t = body.get("body", "")
         include_unsub = bool(body.get("include_unsubscribe", True))
+        is_html = body.get("format", "html") == "html"
+
+        # For a live run, open ONE SMTP connection and log in up front, so an
+        # auth problem is caught immediately (not 100 times).
+        server = None
+        sender_email = None
+        if not self._test:
+            ok, creds = api_client.get_smtp_credentials(
+                self._token, self._campaign.get("smtp_account_id")
+            )
+            if not ok:
+                self.finished.emit({"error": creds.get("message", "Could not get the sender login.")})
+                return
+            sender_email = creds["email"]
+            try:
+                host, port = smtp_host_for(sender_email)
+                server = smtplib.SMTP(host, port, timeout=30)
+                server.starttls(context=ssl.create_default_context())
+                server.login(sender_email, creds["password"])
+            except Exception as error:  # noqa: BLE001
+                self.finished.emit({"error": friendly_smtp_error(error)})
+                return
 
         self.started.emit(len(slice_leads))
 
@@ -182,25 +208,42 @@ class SendWorker(QThread):
                 continue
             seen.add(email.lower())
 
-            # Personalize (used for real even in test mode, so the preview is honest).
-            personalize(subject_t, lead)
-            message = personalize(body_t, lead)
+            subject = personalize(subject_t, lead)
+            message_body = personalize(body_t, lead)
             if include_unsub:
-                message = message + "\n\n" + UNSUBSCRIBE_TEXT
+                message_body += (f"<hr><p>{UNSUBSCRIBE_TEXT}</p>" if is_html
+                                 else "\n\n" + UNSUBSCRIBE_TEXT)
 
             if self._test:
                 sent += 1
                 self.progress.emit(index, email, "would send ✓")
             else:
-                # Live SMTP sending is intentionally not enabled yet.
-                failed += 1
-                self.progress.emit(index, email, "live sending not enabled")
+                try:
+                    msg = build_message(sender_email, email, subject, message_body, is_html)
+                    server.send_message(msg)
+                    sent += 1
+                    self.progress.emit(index, email, "sent ✓")
+                except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as error:
+                    # Connection died — stop and report rather than spin.
+                    remaining = len(slice_leads) - index
+                    self.finished.emit({
+                        "sent": sent, "skipped": skipped, "failed": failed + 1 + remaining,
+                        "test": False, "error": friendly_smtp_error(error),
+                    })
+                    return
+                except Exception as error:  # noqa: BLE001 — per-recipient failure
+                    failed += 1
+                    self.progress.emit(index, email, "failed: " + str(error)[:60])
 
             time.sleep(self._delay)
 
-        # Record the outcome on the server (best effort).
-        api_client.complete_campaign(self._token, number, sent, failed, self._test)
+        if server is not None:
+            try:
+                server.quit()
+            except Exception:  # noqa: BLE001
+                pass
 
+        api_client.complete_campaign(self._token, number, sent, failed, self._test)
         self.finished.emit(
             {"sent": sent, "skipped": skipped, "failed": failed, "test": self._test}
         )
