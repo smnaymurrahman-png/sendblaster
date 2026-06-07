@@ -19,13 +19,14 @@ from PySide6.QtWidgets import (
 )
 
 from campaign_page import CampaignPage
+from dashboard_page import DashboardPage
 from email_body_page import EmailBodyPage
 from lead_page import EmailListPage
 from smtp_page import SmtpPage
 
 # Sidebar items: (label, builder). A builder that is None gets a placeholder.
 SECTIONS = [
-    ("Dashboard", None),
+    ("Dashboard", "dashboard"),
     ("Email SMTP", "smtp"),
     ("Email List", "leads"),
     ("Email Body", "body"),
@@ -89,7 +90,9 @@ class AppWindow(QWidget):
         self._nav_group.setExclusive(True)
 
         for index, (label, kind) in enumerate(SECTIONS):
-            if kind == "smtp":
+            if kind == "dashboard":
+                page = DashboardPage(self._token)
+            elif kind == "smtp":
                 page = SmtpPage(self._token, self._user.get("email", ""))
             elif kind == "leads":
                 page = EmailListPage(self._token)
@@ -126,9 +129,9 @@ class AppWindow(QWidget):
         root.addWidget(sidebar)
         root.addWidget(self.stack, 1)
 
-        # Start on Email SMTP (the first built section).
-        self._nav_group.button(1).setChecked(True)
-        self.stack.setCurrentIndex(1)
+        # Start on the Dashboard.
+        self._nav_group.button(0).setChecked(True)
+        self.stack.setCurrentIndex(0)
 
         self.setStyleSheet(_STYLE)
 

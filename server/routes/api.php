@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccessCodeController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CampaignController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EmailBodyController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\SmtpAccountController;
@@ -21,6 +22,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admin/manager generates today's access code for a team member.
     Route::post('/access-codes', [AccessCodeController::class, 'generate']);
+
+    // The home dashboard snapshot.
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 
     // Admin views the team roster / creates a new team member.
     Route::get('/users', [UserController::class, 'index']);

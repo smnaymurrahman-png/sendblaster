@@ -128,6 +128,11 @@ def upload_leads(token, leads):
     return _request("POST", "/api/leads", token, {"leads": leads})
 
 
+def get_dashboard(token):
+    """Load the home dashboard snapshot. Returns (ok, data)."""
+    return _request("GET", "/api/dashboard", token)
+
+
 def get_campaigns(token):
     """Load today's campaign slots + senders. Returns (ok, data)."""
     return _request("GET", "/api/campaigns", token)
