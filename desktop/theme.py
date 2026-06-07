@@ -380,3 +380,14 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
 
 SMTP_STYLE = LIGHT_BASE
+
+
+LEADS_STYLE = LIGHT_BASE + f"""
+#pillSky {{ background: #e0f2fe; color: #0369a1; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; }}
+#statValueGreen {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_GREEN}; }}
+#statValueRed {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_RED}; }}
+#search {{ background: {L_SURFACE2}; border: 1.5px solid {L_BORDER}; border-radius: 11px;
+    padding: 9px 13px; color: {L_INK}; font-size: 13px; }}
+#search:focus {{ background: {L_SURFACE}; border: 1.5px solid {L_BRAND}; }}
+"""

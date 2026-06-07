@@ -1,10 +1,9 @@
 """
-Email List page — upload and view the recipients ("leads") for campaigns.
+Email List page — light design (from tecms-user-app.jsx).
 
-The team member picks a CSV file. Required columns: Full Name, Email,
-Address, Gender. Phone is optional. Column names are matched flexibly
-(case-insensitive, common variants), and the address may contain commas
-because the file is parsed as a proper CSV.
+Today's recipients. CSV upload with required Full Name, Email, Address,
+Gender (+ optional Phone). Stat cards, a search box, and the recipients
+table with a gender pill. Cleared automatically when the access code expires.
 """
 
 import csv
@@ -13,9 +12,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -24,11 +25,11 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
+import theme
 from worker import ApiWorker
 
 MAX_LEADS = 1000
 
-# How each required/optional field may appear in the CSV header.
 HEADER_ALIASES = {
     "full_name": ["full name", "fullname", "full_name", "name"],
     "email": ["email", "email address", "email_address", "e-mail", "mail"],
@@ -40,7 +41,6 @@ REQUIRED = ["full_name", "email", "address", "gender"]
 
 
 def _map_headers(fieldnames):
-    """Map our field names to the actual CSV column names. Returns (mapping, missing)."""
     normalized = {(name or "").strip().lower(): name for name in fieldnames}
     mapping = {}
     for field, aliases in HEADER_ALIASES.items():
@@ -53,23 +53,17 @@ def _map_headers(fieldnames):
 
 
 def parse_lead_file(path):
-    """
-    Read a CSV of recipients. Returns (leads, errors).
-    """
-    leads = []
-    errors = []
+    leads, errors = [], []
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             return [], ["The file is empty or not a CSV."]
-
         mapping, missing = _map_headers(reader.fieldnames)
         if missing:
             pretty = ", ".join(m.replace("_", " ").title() for m in missing)
             return [], [f"Missing required column(s): {pretty}"]
-
-        for line_no, raw in enumerate(reader, start=2):  # row 1 is the header
-            record = {field: (raw.get(col) or "").strip() for field, col in mapping.items()}
+        for line_no, raw in enumerate(reader, start=2):
+            record = {f: (raw.get(c) or "").strip() for f, c in mapping.items()}
             blanks = [f.replace("_", " ").title() for f in REQUIRED if not record.get(f)]
             if blanks:
                 errors.append(f"Row {line_no}: missing {', '.join(blanks)}")
@@ -82,138 +76,189 @@ def parse_lead_file(path):
 class EmailListPage(QWidget):
     def __init__(self, token):
         super().__init__()
+        self.setObjectName("lightPage")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._token = token
         self._worker = None
+        self._all = []  # cached leads for search filtering
         self._build_ui()
+        self.setStyleSheet(theme.LEADS_STYLE)
         self.refresh()
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(8)
+        layout.setSpacing(16)
 
+        head = QHBoxLayout()
+        hcol = QVBoxLayout()
+        hcol.setSpacing(4)
         title = QLabel("Email List")
-        title.setObjectName("h1")
-        subtitle = QLabel(
-            "The people your campaigns send to. Required: Full Name, Email, "
-            "Address, Gender. Phone optional. The list clears tonight."
-        )
-        subtitle.setObjectName("sub")
-        subtitle.setWordWrap(True)
-
-        toolbar = QHBoxLayout()
-        self.upload_btn = QPushButton("⬆  Upload CSV")
+        title.setObjectName("pageTitle")
+        sub = QLabel("Today's recipients. Required: name, email, address, gender. "
+                     "Cleared automatically at code expiry.")
+        sub.setObjectName("pageSub")
+        sub.setWordWrap(True)
+        hcol.addWidget(title)
+        hcol.addWidget(sub)
+        head.addLayout(hcol, 1)
+        self.upload_btn = QPushButton("⬆ Upload CSV")
         self.upload_btn.setObjectName("primary")
         self.upload_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.upload_btn.clicked.connect(self._pick_file)
+        head.addWidget(self.upload_btn, alignment=Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(head)
 
-        self.count_label = QLabel("")
-        self.count_label.setObjectName("count")
-
-        toolbar.addWidget(self.upload_btn)
-        toolbar.addStretch()
-        toolbar.addWidget(self.count_label)
-
-        hint = QLabel("Columns: Full Name, Email, Address, Gender, Phone (optional)")
-        hint.setObjectName("hint")
+        stats = QHBoxLayout()
+        stats.setSpacing(16)
+        self.stat_loaded = self._stat(stats, "LEADS LOADED", "≣")
+        self.stat_valid = self._stat(stats, "VALID RECORDS", "✓", "statValueGreen")
+        self.stat_missing = self._stat(stats, "MISSING FIELDS", "!", "statValueRed")
+        layout.addLayout(stats)
 
         self.message = QLabel("")
-        self.message.setObjectName("message")
+        self.message.setObjectName("msg")
         self.message.setWordWrap(True)
         self.message.hide()
+        layout.addWidget(self.message)
 
-        self.columns = ["Full Name", "Email", "Address", "Gender", "Phone"]
-        self.table = QTableWidget(0, len(self.columns))
-        self.table.setHorizontalHeaderLabels(self.columns)
+        panel = QFrame()
+        panel.setObjectName("panel")
+        pv = QVBoxLayout(panel)
+        pv.setContentsMargins(0, 0, 0, 6)
+        bar = QHBoxLayout()
+        bar.setContentsMargins(14, 12, 14, 10)
+        self.search = QLineEdit()
+        self.search.setObjectName("search")
+        self.search.setPlaceholderText("🔍   Search by name or email…")
+        self.search.textChanged.connect(self._filter)
+        flt = QPushButton("Filter ▾")
+        flt.setObjectName("ghost")
+        bar.addWidget(self.search, 1)
+        bar.addWidget(flt)
+        pv.addLayout(bar)
+
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(
+            ["#", "Full Name", "Email", "Address", "Gender", "Phone"])
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.setShowGrid(False)
+        self.table.verticalHeader().setDefaultSectionSize(48)
+        h = self.table.horizontalHeader()
+        h.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+        h.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        h.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        h.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        h.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+        h.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(0, 48)
+        self.table.setColumnWidth(1, 160)
+        self.table.setColumnWidth(4, 100)
+        self.table.setColumnWidth(5, 140)
+        pv.addWidget(self.table)
+        layout.addWidget(panel, 1)
 
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-        layout.addSpacing(6)
-        layout.addLayout(toolbar)
-        layout.addWidget(hint)
-        layout.addWidget(self.message)
-        layout.addSpacing(4)
-        layout.addWidget(self.table)
+    def _stat(self, parent, label, icon, value_obj="statValue2"):
+        card = QFrame()
+        card.setObjectName("statCard")
+        v = QVBoxLayout(card)
+        v.setContentsMargins(18, 16, 18, 18)
+        v.setSpacing(6)
+        ic = QLabel(icon)
+        ic.setObjectName("statIcon")
+        ic.setFixedSize(42, 42)
+        ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lab = QLabel(label)
+        lab.setObjectName("statLabel2")
+        val = QLabel("—")
+        val.setObjectName(value_obj)
+        v.addWidget(ic)
+        v.addSpacing(6)
+        v.addWidget(lab)
+        v.addWidget(val)
+        parent.addWidget(card)
+        return val
 
-        # styling comes from the shared global theme (see theme.py)
+    def _gender_cell(self, gender):
+        cell = QWidget()
+        lay = QHBoxLayout(cell)
+        lay.setContentsMargins(8, 4, 8, 4)
+        pill = QLabel(gender or "—")
+        pill.setObjectName("pillSky" if (gender or "").lower().startswith("m") else "pillBrand")
+        lay.addWidget(pill)
+        lay.addStretch()
+        return cell
 
-    # ── Loading the current list ────────────────────────────────────────
+    # ── Load + search ───────────────────────────────────────────────────
     def refresh(self):
-        self._run(api_client.get_leads, self._token, on_done=self._fill_table)
+        self._worker = ApiWorker(api_client.get_leads, self._token)
+        self._worker.done.connect(self._fill)
+        self._worker.start()
 
-    def _fill_table(self, ok, data):
+    def _fill(self, ok, data):
         if not ok:
             self._show_message(data.get("message", "Could not load the list."), ok=False)
             return
-        leads = data.get("leads", [])
+        self._all = data.get("leads", [])
+        count = len(self._all)
+        self.stat_loaded.setText(f"{count:,}")
+        self.stat_valid.setText(f"{count:,}")
+        self.stat_missing.setText("0")
+        self._render(self._all)
+
+    def _render(self, leads):
         self.table.setRowCount(len(leads))
         for row, lead in enumerate(leads):
-            values = [
-                lead.get("full_name", ""),
-                lead.get("email", ""),
-                lead.get("address", ""),
-                lead.get("gender", ""),
-                lead.get("phone") or "—",
-            ]
-            for col, value in enumerate(values):
-                self.table.setItem(row, col, QTableWidgetItem(value))
-        self.count_label.setText(f"{len(leads)} / {MAX_LEADS} recipients")
+            self.table.setItem(row, 0, QTableWidgetItem(str(row + 1)))
+            self.table.setItem(row, 1, QTableWidgetItem(lead.get("full_name", "")))
+            self.table.setItem(row, 2, QTableWidgetItem(lead.get("email", "")))
+            self.table.setItem(row, 3, QTableWidgetItem(lead.get("address", "")))
+            self.table.setCellWidget(row, 4, self._gender_cell(lead.get("gender", "")))
+            self.table.setItem(row, 5, QTableWidgetItem(lead.get("phone") or "—"))
 
-    # ── Uploading a file ────────────────────────────────────────────────
+    def _filter(self, text):
+        text = text.strip().lower()
+        if not text:
+            self._render(self._all)
+            return
+        filtered = [
+            l for l in self._all
+            if text in (l.get("full_name", "") or "").lower()
+            or text in (l.get("email", "") or "").lower()
+        ]
+        self._render(filtered)
+
+    # ── Upload ──────────────────────────────────────────────────────────
     def _pick_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Choose an email list", "", "CSV files (*.csv);;All files (*)"
-        )
+            self, "Choose an email list", "", "CSV files (*.csv);;All files (*)")
         if not path:
             return
-
         leads, errors = parse_lead_file(path)
-
         if errors:
-            self._show_message(
-                "Could not read the file:\n• " + "\n• ".join(errors[:6]), ok=False
-            )
+            self._show_message("Could not read the file:\n• " + "\n• ".join(errors[:6]), ok=False)
             return
         if not leads:
             self._show_message("That file had no recipients in it.", ok=False)
             return
         if len(leads) > MAX_LEADS:
             self._show_message(
-                f"That file has {len(leads)} recipients — the limit is {MAX_LEADS}.",
-                ok=False,
-            )
+                f"That file has {len(leads)} recipients — the limit is {MAX_LEADS}.", ok=False)
             return
-
-        self._set_busy(True)
-        self._run(api_client.upload_leads, self._token, leads, on_done=self._after_upload)
-
-    def _after_upload(self, ok, data):
-        self._set_busy(False)
-        self._show_message(
-            data.get("message", "Saved." if ok else "Upload failed."), ok=ok
-        )
-        if ok:
-            self.refresh()
-
-    # ── Helpers ─────────────────────────────────────────────────────────
-    def _run(self, fn, *args, on_done):
-        self._worker = ApiWorker(fn, *args)
-        self._worker.done.connect(on_done)
+        self.upload_btn.setDisabled(True)
+        self.upload_btn.setText("Uploading…")
+        self._worker = ApiWorker(api_client.upload_leads, self._token, leads)
+        self._worker.done.connect(self._after_upload)
         self._worker.start()
 
-    def _set_busy(self, busy):
-        self.upload_btn.setDisabled(busy)
-        self.upload_btn.setText("Uploading…" if busy else "⬆  Upload CSV")
+    def _after_upload(self, ok, data):
+        self.upload_btn.setDisabled(False)
+        self.upload_btn.setText("⬆ Upload CSV")
+        self._show_message(data.get("message", "Saved." if ok else "Upload failed."), ok=ok)
+        if ok:
+            self.refresh()
 
     def _show_message(self, text, ok):
         self.message.setText(text)
