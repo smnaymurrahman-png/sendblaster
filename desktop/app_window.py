@@ -133,17 +133,27 @@ class AppWindow(QWidget):
         h.addSpacing(12)
         h.addWidget(avatar)
 
-        # ── Icon-only sidebar ────────────────────────────────────────────
-        sidebar = QWidget()
-        sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(72)
-        side = QVBoxLayout(sidebar)
-        side.setContentsMargins(0, 14, 0, 14)
+        # ── Collapsible sidebar ──────────────────────────────────────────
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(10, 14, 10, 14)
         side.setSpacing(4)
+
+        # Toggle between short (icons) and long (icons + labels).
+        self._toggle_btn = QPushButton("«")
+        self._toggle_btn.setObjectName("navToggle")
+        self._toggle_btn.setFixedHeight(40)
+        self._toggle_btn.setToolTip("Collapse / expand menu")
+        self._toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._toggle_btn.clicked.connect(self._toggle_sidebar)
+        side.addWidget(self._toggle_btn)
+        side.addSpacing(8)
 
         self.stack = QStackedWidget()
         self._nav_group = QButtonGroup(self)
         self._nav_group.setExclusive(True)
+        self._nav_buttons = []  # (button, icon, label)
 
         for index, (label, kind) in enumerate(SECTIONS):
             if kind == "dashboard":
@@ -160,40 +170,56 @@ class AppWindow(QWidget):
                 page = _placeholder(label)
             self.stack.addWidget(page)
 
-            btn = QPushButton(ICONS.get(kind, "•"))
+            btn = QPushButton()
             btn.setObjectName("nav")
             btn.setCheckable(True)
             btn.setToolTip(label)
-            btn.setFixedSize(72, 48)
+            btn.setFixedHeight(46)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _=False, i=index: self._go(i))
             self._nav_group.addButton(btn, index)
+            self._nav_buttons.append((btn, ICONS.get(kind, "•"), label))
             side.addWidget(btn)
 
         side.addStretch()
-        logout = QPushButton("Log\nout")
-        logout.setObjectName("logoutIcon")
-        logout.setToolTip("Log out")
-        logout.setFixedSize(48, 40)
-        logout.setCursor(Qt.CursorShape.PointingHandCursor)
-        logout.clicked.connect(self.logged_out.emit)
-        side.addWidget(logout, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._logout_btn = QPushButton()
+        self._logout_btn.setObjectName("logoutIcon")
+        self._logout_btn.setToolTip("Log out")
+        self._logout_btn.setFixedHeight(40)
+        self._logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._logout_btn.clicked.connect(self.logged_out.emit)
+        side.addWidget(self._logout_btn)
 
         # ── Assemble: header on top, [sidebar | content] below ───────────
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
-        body.addWidget(sidebar)
+        body.addWidget(self.sidebar)
         body.addWidget(self.stack, 1)
 
         root.addWidget(header)
         root.addLayout(body, 1)
 
-        # Start on the Dashboard.
+        # Start on the Dashboard, with the sidebar expanded (long).
         self._nav_group.button(0).setChecked(True)
         self.stack.setCurrentIndex(0)
+        self._collapsed = False
+        self._apply_sidebar()
 
-        # styling comes from the shared global theme (see theme.py)
+    def _toggle_sidebar(self):
+        self._collapsed = not self._collapsed
+        self._apply_sidebar()
+
+    def _apply_sidebar(self):
+        collapsed = self._collapsed
+        self.sidebar.setFixedWidth(70 if collapsed else 212)
+        self._toggle_btn.setText("»" if collapsed else "«")
+        for btn, icon, label in self._nav_buttons:
+            btn.setText(icon if collapsed else f"{icon}    {label}")
+            btn.setProperty("collapsed", "true" if collapsed else "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        self._logout_btn.setText("Out" if collapsed else "Log out")
 
     def _go(self, index):
         """Switch to a section AND reload its data, so it's never stale."""

@@ -61,12 +61,17 @@ QToolTip {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER};
 /* ── Icon sidebar ─────────────────────────────────────────────────── */
 #sidebar {{ background: {CHROME}; border-right: 1px solid {BORDER}; }}
 #nav {{ background: transparent; color: {MUTED}; border: 0; border-left: 3px solid transparent;
-       border-radius: 0; font-size: 19px; padding: 10px; }}
+       border-radius: 8px; font-weight: 600; }}
 #nav:hover {{ color: {TEXT}; background: {SURFACE}; }}
 #nav:checked {{ color: {ACCENT}; border-left: 3px solid {ACCENT};
               background: rgba(34,211,238,0.10); }}
+#nav[collapsed="true"] {{ text-align: center; font-size: 19px; padding: 10px; }}
+#nav[collapsed="false"] {{ text-align: left; font-size: 14px; padding: 10px 14px; }}
+#navToggle {{ background: transparent; color: {MUTED}; border: 0; border-radius: 8px;
+             font-size: 16px; font-weight: 700; }}
+#navToggle:hover {{ background: {SURFACE}; color: {TEXT}; }}
 #logoutIcon {{ background: {SURFACE}; color: {MUTED}; border: 0; border-radius: 10px;
-              font-size: 10px; font-weight: 700; padding: 0; }}
+              font-size: 12px; font-weight: 700; }}
 #logoutIcon:hover {{ background: rgba(251,113,133,0.18); color: {DANGER}; }}
 
 /* ── Inputs ───────────────────────────────────────────────────────── */
