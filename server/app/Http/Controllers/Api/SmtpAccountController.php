@@ -171,15 +171,27 @@ class SmtpAccountController extends Controller
     /** A standard list response, optionally with a message + status. */
     private function listResponse(int $userId, ?string $message = null, int $status = 200): JsonResponse
     {
+        // Which campaign (if any) is using each sender — so the UI can show it
+        // and lock it from reuse.
+        $inUse = \App\Models\Campaign::where('user_id', $userId)
+            ->where('expires_at', '>', now())
+            ->whereNotNull('smtp_account_id')
+            ->pluck('number', 'smtp_account_id'); // [smtp_account_id => campaign number]
+
         $accounts = SmtpAccount::where('user_id', $userId)
             ->where('expires_at', '>', now())
             ->orderBy('id')
             ->get()
-            ->map(fn (SmtpAccount $a) => ['id' => $a->id, 'email' => $a->email]);
+            ->map(fn (SmtpAccount $a) => [
+                'id' => $a->id,
+                'email' => $a->email,
+                'in_use' => $inUse[$a->id] ?? null,
+            ]);
 
         $payload = [
             'count' => $accounts->count(),
             'max' => self::MAX_ACCOUNTS,
+            'daily_limit' => self::DAILY_LIMIT,
             'accounts' => $accounts,
         ];
         if ($message !== null) {

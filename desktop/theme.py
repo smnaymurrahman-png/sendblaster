@@ -320,3 +320,63 @@ QLabel {{ background: transparent; color: {L_INK}; font-family: {L_UI}; }}
 #lsLabel {{ color: {L_INK2}; font-size: 13px; }}
 QProgressBar {{ background: {L_INSET}; border: 0; border-radius: 999px; height: 6px; }}
 """
+
+
+L_RED_SOFT = "#fdecec"
+
+# Shared light building blocks reused by every converted page. Each light page
+# sets objectName "lightPage" and applies a style = LIGHT_BASE (+ page extras).
+LIGHT_BASE = f"""
+#lightPage {{ background: qradialgradient(cx:0.12, cy:0, radius:1.4, fx:0.12, fy:0,
+             stop:0 #dce8ff, stop:0.5 {L_CANVAS}); }}
+QWidget {{ background: transparent; }}
+QLabel {{ background: transparent; color: {L_INK}; font-family: {L_UI}; }}
+#pageTitle {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_INK}; }}
+#pageSub {{ color: {L_INK2}; font-size: 13px; }}
+#fieldLabel {{ color: {L_INK2}; font-size: 13px; font-weight: 600; }}
+#fieldHint {{ color: {L_INK3}; font-size: 12px; }}
+QLineEdit, QComboBox {{ background: {L_SURFACE2}; border: 1.5px solid {L_BORDER};
+    border-radius: 11px; padding: 10px 13px; color: {L_INK}; font-family: {L_UI}; font-size: 13px; }}
+QLineEdit:focus, QComboBox:focus {{ background: {L_SURFACE}; border: 1.5px solid {L_BRAND}; }}
+QComboBox::drop-down {{ border: 0; width: 24px; }}
+QComboBox QAbstractItemView {{ background: {L_SURFACE}; color: {L_INK}; border: 1px solid {L_BORDER};
+    border-radius: 8px; selection-background-color: {L_BRAND_SOFT}; selection-color: {L_BRAND_INK}; outline: 0; }}
+#primary {{ background: {L_GRAD_BTN}; color: #fff; border: 0; border-radius: 11px;
+    padding: 9px 16px; font-size: 13px; font-weight: 600; }}
+#primary:hover {{ background: {L_GRAD_BTN_HOVER}; }}
+#primary:disabled {{ background: #9db8f0; color: #eef3fc; }}
+#ghost {{ background: {L_SURFACE}; color: {L_INK2}; border: 1px solid {L_BORDER}; border-radius: 11px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; }}
+#ghost:hover {{ background: {L_SURFACE2}; border-color: {L_BORDER_STRONG}; }}
+#soft {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; border: 0; border-radius: 11px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; }}
+#remove {{ background: {L_SURFACE}; color: {L_RED}; border: 1px solid {L_BORDER}; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; }}
+#remove:hover {{ background: {L_RED_SOFT}; border-color: {L_RED}; }}
+#statCard, #panel {{ background: #ffffff; border: 1px solid {L_BORDER}; border-radius: 16px; }}
+#statIcon {{ background: {L_GRAD_SOFT}; border: 1px solid {L_BORDER}; border-radius: 12px; font-size: 18px; }}
+#statLabel2 {{ color: {L_INK3}; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }}
+#statValue2 {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_INK}; }}
+#statValueAmber {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_AMBER}; }}
+#panelTitle {{ font-family: {L_DISPLAY}; font-size: 15px; font-weight: 700; color: {L_INK}; }}
+#fmtChip {{ background: {L_INSET}; color: {L_INK3}; border-radius: 7px; padding: 4px 10px;
+    font-family: {L_MONO}; font-size: 11px; }}
+#msg {{ font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; }}
+#msg[state="ok"] {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; }}
+#msg[state="err"] {{ background: {L_RED_SOFT}; color: {L_RED}; }}
+#pillGreen {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; }}
+#pillBrand {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; }}
+#pillNeutral {{ background: {L_INSET}; color: {L_INK2}; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; }}
+QTableWidget {{ background: transparent; border: 0; gridline-color: transparent; }}
+QHeaderView::section {{ background: transparent; color: {L_INK3}; border: 0;
+    border-bottom: 1px solid {L_BORDER}; padding: 11px 8px; font-size: 11px; font-weight: 700; }}
+QTableWidget::item {{ padding: 10px 8px; color: {L_INK}; border-bottom: 1px solid {L_BORDER}; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: #cdd9ec; border-radius: 5px; min-height: 30px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+"""
+
+SMTP_STYLE = LIGHT_BASE
