@@ -121,6 +121,14 @@ def set_campaign_sender(token, number, smtp_account_id):
     )
 
 
+def complete_campaign(token, number, sent_count, failed_count, test):
+    """Record a campaign run's outcome (test or live)."""
+    return _request(
+        "POST", f"/api/campaigns/{number}/complete", token,
+        {"sent_count": sent_count, "failed_count": failed_count, "test": bool(test)},
+    )
+
+
 def get_email_body(token):
     """Load the saved email draft. Returns (ok, data)."""
     return _request("GET", "/api/email-body", token)

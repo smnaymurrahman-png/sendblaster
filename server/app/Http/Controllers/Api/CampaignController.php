@@ -140,4 +140,35 @@ class CampaignController extends Controller
 
         return response()->json(['message' => 'Campaign updated.']);
     }
+
+    /**
+     * Record the outcome of a campaign run (test or live) reported by the app.
+     * Test runs are marked 'tested'; real runs 'sent'.
+     */
+    public function complete(Request $request, int $number): JsonResponse
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'sent_count' => ['required', 'integer', 'min:0'],
+            'failed_count' => ['required', 'integer', 'min:0'],
+            'test' => ['required', 'boolean'],
+        ]);
+
+        $campaign = Campaign::where('user_id', $user->id)
+            ->where('number', $number)
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $campaign) {
+            return response()->json(['message' => 'That campaign does not exist.'], 404);
+        }
+
+        $campaign->sent_count = $data['sent_count'];
+        $campaign->failed_count = $data['failed_count'];
+        $campaign->status = $data['test'] ? 'tested' : 'sent';
+        $campaign->save();
+
+        return response()->json(['message' => 'Campaign run recorded.']);
+    }
 }

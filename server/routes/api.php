@@ -44,4 +44,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // Campaigns 1–10: view today's slots, or assign a sender to one.
     Route::get('/campaigns', [CampaignController::class, 'index']);
     Route::patch('/campaigns/{number}', [CampaignController::class, 'update']);
+    Route::post('/campaigns/{number}/complete', [CampaignController::class, 'complete']);
 });

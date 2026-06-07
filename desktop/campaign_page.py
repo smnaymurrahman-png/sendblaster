@@ -13,13 +13,18 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 import api_client
+from send_dialog import SendDialog
 from worker import ApiWorker
+
+# Test Mode is forced on for now — live sending is a deliberate later step.
+TEST_MODE = True
 
 
 class CampaignPage(QWidget):
@@ -49,6 +54,13 @@ class CampaignPage(QWidget):
         self.summary = QLabel("")
         self.summary.setObjectName("count")
 
+        self.testbanner = QLabel(
+            "🧪  Test Mode is ON — running a campaign only simulates it. "
+            "No real emails are sent. (Live sending unlocks in a later step.)"
+        )
+        self.testbanner.setObjectName("testbanner")
+        self.testbanner.setWordWrap(True)
+
         self.warning = QLabel("")
         self.warning.setObjectName("warn")
         self.warning.setWordWrap(True)
@@ -58,6 +70,7 @@ class CampaignPage(QWidget):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.cards_host = QWidget()
         self.cards_host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.cards_layout = QVBoxLayout(self.cards_host)
@@ -69,6 +82,7 @@ class CampaignPage(QWidget):
         layout.addWidget(title)
         layout.addWidget(subtitle)
         layout.addWidget(self.summary)
+        layout.addWidget(self.testbanner)
         layout.addWidget(self.warning)
         layout.addSpacing(4)
         layout.addWidget(self.scroll, 1)
@@ -132,9 +146,13 @@ class CampaignPage(QWidget):
         left.setSpacing(2)
         name = QLabel(f"Campaign {c['number']}")
         name.setObjectName("cName")
-        people = QLabel(
+        meta_text = (
             f"People {c['lead_start']}–{c['lead_end']}  ·  {c['recipients']} recipients"
         )
+        if c.get("sent_count"):
+            word = "sent" if c.get("status") == "sent" else "tested"
+            meta_text += f"  ·  {c['sent_count']} {word}"
+        people = QLabel(meta_text)
         people.setObjectName("cMeta")
         left.addWidget(name)
         left.addWidget(people)
@@ -156,15 +174,33 @@ class CampaignPage(QWidget):
             lambda _=0, num=c["number"], box=picker: self._assign(num, box)
         )
 
-        status = QLabel("Ready" if c.get("ready") else "Draft")
-        status.setObjectName("ready" if c.get("ready") else "draft")
-        status.setFixedWidth(70)
+        label, obj = self._status_badge(c)
+        status = QLabel(label)
+        status.setObjectName(obj)
+        status.setFixedWidth(74)
         status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        send_btn = QPushButton("Test run" if TEST_MODE else "Send")
+        send_btn.setObjectName("send")
+        send_btn.setEnabled(bool(c.get("ready")))
+        send_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        send_btn.clicked.connect(lambda _=False, camp=c: self._send(camp))
 
         row.addLayout(left, 1)
         row.addWidget(picker)
         row.addWidget(status)
+        row.addWidget(send_btn)
         return card
+
+    def _status_badge(self, c):
+        status = c.get("status")
+        if status == "sent":
+            return "Sent", "ready"
+        if status == "tested":
+            return "Tested", "tested"
+        if c.get("ready"):
+            return "Ready", "ready"
+        return "Draft", "draft"
 
     def _assign(self, number, box):
         sender_id = box.currentData()
@@ -173,6 +209,11 @@ class CampaignPage(QWidget):
         )
         self._worker.done.connect(lambda ok, data: self.refresh())
         self._worker.start()
+
+    def _send(self, campaign):
+        dialog = SendDialog(self, self._token, campaign, test_mode=TEST_MODE)
+        dialog.exec()
+        self.refresh()  # reflect the new tested/sent status
 
 
 _STYLE = """
@@ -183,6 +224,8 @@ _STYLE = """
     #count { color: #94a3b8; font-size: 13px; font-weight: 600; }
     #warn { background: #422006; border: 1px solid #92400e; color: #fde68a;
             font-size: 13px; padding: 10px; border-radius: 8px; }
+    #testbanner { background: #0c2a4a; border: 1px solid #1d4ed8; color: #bfdbfe;
+                  font-size: 12px; padding: 10px; border-radius: 8px; }
     #card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; }
     #cName { font-size: 15px; font-weight: 700; color: #e2e8f0; }
     #cMeta { font-size: 12px; color: #94a3b8; }
@@ -190,7 +233,12 @@ _STYLE = """
                 padding: 7px 10px; color: #e2e8f0; }
     #ready { background: #14532d; color: #bbf7d0; border-radius: 14px;
              padding: 5px; font-size: 12px; font-weight: 700; }
+    #tested { background: #0c2a4a; color: #bfdbfe; border-radius: 14px;
+              padding: 5px; font-size: 12px; font-weight: 700; }
     #draft { background: #334155; color: #cbd5e1; border-radius: 14px;
              padding: 5px; font-size: 12px; font-weight: 700; }
+    #send { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
+            padding: 8px 14px; font-size: 12px; font-weight: 700; }
+    #send:disabled { background: #1e293b; color: #475569; }
     QScrollArea { background: transparent; }
 """
