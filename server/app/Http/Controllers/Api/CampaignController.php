@@ -169,6 +169,12 @@ class CampaignController extends Controller
         $campaign->status = $data['test'] ? 'tested' : 'sent';
         $campaign->save();
 
+        // A real run counts against the sender's daily limit.
+        if (! $data['test'] && $campaign->smtp_account_id && $data['sent_count'] > 0) {
+            \App\Models\SmtpAccount::where('id', $campaign->smtp_account_id)
+                ->increment('sent_today', $data['sent_count']);
+        }
+
         return response()->json(['message' => 'Campaign run recorded.']);
     }
 }

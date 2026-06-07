@@ -199,6 +199,7 @@ class SendWorker(QThread):
         # auth problem is caught immediately (not 100 times).
         server = None
         sender_email = None
+        daily_remaining = None
         if not self._test:
             ok, creds = api_client.get_smtp_credentials(
                 self._token, self._campaign.get("smtp_account_id")
@@ -207,6 +208,7 @@ class SendWorker(QThread):
                 self.finished.emit({"error": creds.get("message", "Could not get the sender login.")})
                 return
             sender_email = creds["email"]
+            daily_remaining = creds.get("remaining")  # how many more this sender may send today
             try:
                 host, port = smtp_host_for(sender_email)
                 server = smtplib.SMTP(host, port, timeout=30)
@@ -244,24 +246,40 @@ class SendWorker(QThread):
                 sent += 1
                 self.progress.emit(index, email, "would send ✓")
             else:
-                try:
-                    msg = build_message(
-                        sender_email, email, subject, message_body, is_html, attachment
-                    )
-                    server.send_message(msg)
-                    sent += 1
-                    self.progress.emit(index, email, "sent ✓")
-                except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as error:
-                    # Connection died — stop and report rather than spin.
-                    remaining = len(slice_leads) - index
-                    self.finished.emit({
-                        "sent": sent, "skipped": skipped, "failed": failed + 1 + remaining,
-                        "test": False, "error": friendly_smtp_error(error),
-                    })
-                    return
-                except Exception as error:  # noqa: BLE001 — per-recipient failure
-                    failed += 1
-                    self.progress.emit(index, email, "failed: " + str(error)[:60])
+                # Respect the sender's daily limit.
+                if daily_remaining is not None and sent >= daily_remaining:
+                    skipped += 1
+                    self.progress.emit(index, email, "skipped (daily limit reached)")
+                    continue
+
+                msg = build_message(
+                    sender_email, email, subject, message_body, is_html, attachment
+                )
+                # Try up to 3 times before giving up on this recipient.
+                attempt = 0
+                while True:
+                    attempt += 1
+                    try:
+                        server.send_message(msg)
+                        sent += 1
+                        note = "sent ✓" if attempt == 1 else f"sent ✓ (retry {attempt - 1})"
+                        self.progress.emit(index, email, note)
+                        break
+                    except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as error:
+                        # Connection died — stop and report rather than spin.
+                        remaining = len(slice_leads) - index
+                        self.finished.emit({
+                            "sent": sent, "skipped": skipped,
+                            "failed": failed + 1 + remaining,
+                            "test": False, "error": friendly_smtp_error(error),
+                        })
+                        return
+                    except Exception as error:  # noqa: BLE001 — per-recipient failure
+                        if attempt >= 3:
+                            failed += 1
+                            self.progress.emit(index, email, "failed: " + str(error)[:50])
+                            break
+                        time.sleep(2)  # brief pause before retrying
 
             time.sleep(self._delay)
 

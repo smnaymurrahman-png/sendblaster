@@ -11,6 +11,7 @@ class SmtpAccount extends Model
         'user_id',
         'email',
         'password',
+        'sent_today',
         'expires_at',
     ];
 

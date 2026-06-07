@@ -81,7 +81,7 @@ class SendDialog(QDialog):
 
     def _on_progress(self, index, email, status):
         self.bar.setValue(index)
-        if "duplicate" in status:
+        if status.startswith("skipped"):
             self._skipped += 1
         elif status.startswith("failed") or "error" in status:
             self._failed += 1

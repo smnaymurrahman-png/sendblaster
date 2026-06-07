@@ -12,6 +12,9 @@ class SmtpAccountController extends Controller
     /** A team member may have at most this many sender accounts. */
     private const MAX_ACCOUNTS = 10;
 
+    /** Max emails one sender may send per day (provider-safe default). */
+    public const DAILY_LIMIT = 400;
+
     /**
      * List the current (non-expired) sender accounts for the logged-in user.
      * Passwords are never sent back — only the email addresses.
@@ -147,6 +150,9 @@ class SmtpAccountController extends Controller
         return response()->json([
             'email' => $account->email,
             'password' => $account->password, // decrypted by the model cast
+            'sent_today' => $account->sent_today,
+            'daily_limit' => self::DAILY_LIMIT,
+            'remaining' => max(0, self::DAILY_LIMIT - $account->sent_today),
         ]);
     }
 
