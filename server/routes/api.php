@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccessCodeController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EmailBodyController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\SmtpAccountController;
 use App\Http\Controllers\Api\UserController;
@@ -34,4 +35,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Email list (recipients): list today's, or upload a fresh set.
     Route::get('/leads', [LeadController::class, 'index']);
     Route::post('/leads', [LeadController::class, 'store']);
+
+    // Email body (the composed message draft, with optional PDF attachment).
+    Route::get('/email-body', [EmailBodyController::class, 'show']);
+    Route::post('/email-body', [EmailBodyController::class, 'store']);
 });

@@ -6,6 +6,8 @@ and send calls here too. Keeping all server talk in one file means there is
 one place to look when something about the connection changes.
 """
 
+import os
+
 import requests
 
 from config import SERVER_URL
@@ -104,3 +106,56 @@ def upload_leads(token, leads):
     `leads` is a list of dicts with full_name/email/address/gender/phone.
     """
     return _request("POST", "/api/leads", token, {"leads": leads})
+
+
+def get_email_body(token):
+    """Load the saved email draft. Returns (ok, data)."""
+    return _request("GET", "/api/email-body", token)
+
+
+def save_email_body(token, fields, pdf_path=None, remove_pdf=False):
+    """
+    Save the email draft. `fields` has subject, body, format,
+    include_unsubscribe. Optionally attach a PDF (pdf_path) or detach the
+    current one (remove_pdf=True). Sent as multipart so the file can ride along.
+    """
+    data = {
+        "subject": fields.get("subject", ""),
+        "body": fields.get("body", ""),
+        "format": fields.get("format", "html"),
+        "include_unsubscribe": "1" if fields.get("include_unsubscribe") else "0",
+    }
+    if remove_pdf:
+        data["remove_pdf"] = "1"
+
+    handle = None
+    files = None
+    try:
+        if pdf_path:
+            handle = open(pdf_path, "rb")
+            files = {"pdf": (os.path.basename(pdf_path), handle, "application/pdf")}
+        try:
+            response = requests.post(
+                f"{SERVER_URL}/api/email-body",
+                data=data,
+                files=files,
+                headers=_auth_headers(token),
+                timeout=30,
+            )
+        except requests.exceptions.RequestException:
+            return False, {"message": "Could not reach the server. Is it running?"}
+    finally:
+        if handle:
+            handle.close()
+
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+
+    if response.status_code == 200:
+        return True, payload
+    if isinstance(payload.get("errors"), dict) and payload["errors"]:
+        first = next(iter(payload["errors"].values()))
+        return False, {"message": first[0] if first else "Save failed."}
+    return False, {"message": payload.get("message", "Save failed.")}
