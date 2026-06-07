@@ -65,7 +65,7 @@ class SendDialog(QDialog):
         layout.addWidget(self.log, 1)
         layout.addLayout(row)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
         # Start the engine.
         self._worker = SendWorker(token, campaign, test_mode=test_mode)
@@ -117,21 +117,3 @@ class SendDialog(QDialog):
             self._worker.stop()
             self._worker.wait(2000)
         super().closeEvent(event)
-
-
-_STYLE = """
-    QDialog { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    QLabel { color: #cbd5e1; font-size: 13px; }
-    #banner { background: #422006; border: 1px solid #92400e; color: #fde68a;
-              font-weight: 700; padding: 8px 10px; border-radius: 8px; }
-    #info { color: #94a3b8; font-size: 12px; }
-    #tally { font-weight: 700; color: #e2e8f0; }
-    QTextEdit { background: #1e293b; border: 1px solid #334155; border-radius: 8px;
-                color: #cbd5e1; font-size: 12px; }
-    QProgressBar { background: #1e293b; border: 1px solid #334155; border-radius: 6px;
-                   text-align: center; color: #e2e8f0; }
-    QProgressBar::chunk { background: #4f46e5; border-radius: 6px; }
-    QPushButton { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-                  padding: 9px 18px; font-size: 13px; font-weight: 700; }
-"""

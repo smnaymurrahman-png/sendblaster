@@ -192,7 +192,7 @@ class EmailBodyPage(QWidget):
         layout.addSpacing(4)
         layout.addLayout(actions)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     # ── Formatting ──────────────────────────────────────────────────────
     def _tool(self, text, slot, bold=False, italic=False, underline=False):
@@ -363,37 +363,3 @@ class EmailBodyPage(QWidget):
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #h1 { font-size: 22px; font-weight: 700; }
-    #sub { color: #94a3b8; font-size: 13px; }
-    #hint { color: #94a3b8; font-size: 12px; }
-    QLabel { color: #cbd5e1; font-size: 13px; }
-    QLineEdit, QTextEdit { background: #1e293b; border: 1px solid #475569;
-                           border-radius: 8px; padding: 10px; font-size: 14px;
-                           color: #e2e8f0; }
-    QLineEdit:focus, QTextEdit:focus { border: 1px solid #6366f1; }
-    QComboBox { background: #1e293b; border: 1px solid #475569; border-radius: 8px;
-                padding: 7px 10px; color: #e2e8f0; }
-    #fmt { background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
-           border-radius: 6px; padding: 6px; }
-    #fmt:disabled { color: #475569; }
-    #chip { background: #312e81; color: #c7d2fe; border: 0; border-radius: 14px;
-            padding: 5px 12px; font-size: 12px; font-weight: 600; }
-    #chip:hover { background: #3730a3; }
-    #primary { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-               padding: 10px 22px; font-size: 13px; font-weight: 700; }
-    #primary:disabled { background: #3730a3; color: #c7d2fe; }
-    #ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569;
-             border-radius: 8px; padding: 8px 14px; font-size: 13px; }
-    #ghost:hover { background: #1e293b; }
-    #link { background: transparent; color: #fca5a5; border: 0; font-size: 12px; }
-    QCheckBox { color: #cbd5e1; font-size: 13px; }
-    #message { font-size: 13px; font-weight: 600; padding: 8px 10px; border-radius: 8px; }
-    #message[state="ok"]  { background: #052e1a; color: #bbf7d0; }
-    #message[state="err"] { background: #450a0a; color: #fecaca; }
-    QDialog { background: #0f172a; }
-"""

@@ -82,7 +82,7 @@ class TestSendDialog(QDialog):
         row.addWidget(self.send_btn)
         layout.addLayout(row)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
         self._load_senders_and_body()
 
@@ -139,22 +139,3 @@ class TestSendDialog(QDialog):
         self.result.style().unpolish(self.result)
         self.result.style().polish(self.result)
         self.result.show()
-
-
-_STYLE = """
-    QDialog { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    QLabel { color: #cbd5e1; font-size: 13px; }
-    #note { color: #94a3b8; font-size: 13px; }
-    QLineEdit, QComboBox { background: #1e293b; border: 1px solid #475569;
-                           border-radius: 8px; padding: 9px 12px; color: #e2e8f0;
-                           font-size: 14px; }
-    #primary { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-               padding: 10px 18px; font-size: 13px; font-weight: 700; }
-    #primary:disabled { background: #3730a3; color: #c7d2fe; }
-    #ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569;
-             border-radius: 8px; padding: 10px 16px; font-size: 13px; }
-    #result { font-size: 13px; font-weight: 600; padding: 10px; border-radius: 8px; }
-    #result[state="ok"]  { background: #052e1a; color: #bbf7d0; }
-    #result[state="err"] { background: #450a0a; color: #fecaca; }
-"""

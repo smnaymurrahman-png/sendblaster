@@ -39,6 +39,15 @@ SECTIONS = [
     ("Campaigns", "campaigns"),
 ]
 
+# Simple monochrome glyphs for the sidebar (render consistently cross-platform).
+ICONS = {
+    "dashboard": "▦",
+    "smtp": "✉",
+    "leads": "☰",
+    "body": "✎",
+    "campaigns": "✈",
+}
+
 
 def _placeholder(name):
     page = QWidget()
@@ -96,10 +105,13 @@ class AppWindow(QWidget):
         side.setSpacing(6)
 
         brand = QLabel("TECMS")
-        brand.setObjectName("brand")
+        brand.setObjectName("sideBrand")
+        tag = QLabel("CAMPAIGN MANAGER")
+        tag.setObjectName("sideTag")
 
         side.addWidget(brand)
-        side.addSpacing(14)
+        side.addWidget(tag)
+        side.addSpacing(18)
 
         self.stack = QStackedWidget()
         self._nav_group = QButtonGroup(self)
@@ -120,7 +132,7 @@ class AppWindow(QWidget):
                 page = _placeholder(label)
             self.stack.addWidget(page)
 
-            btn = QPushButton(label)
+            btn = QPushButton(f"{ICONS.get(kind, '•')}    {label}")
             btn.setObjectName("nav")
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -149,7 +161,7 @@ class AppWindow(QWidget):
         self._nav_group.button(0).setChecked(True)
         self.stack.setCurrentIndex(0)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     def _go(self, index):
         """Switch to a section AND reload its data, so it's never stale."""
@@ -195,18 +207,3 @@ class AppWindow(QWidget):
         page = self.stack.currentWidget()
         if hasattr(page, "refresh"):
             page.refresh()
-
-
-_STYLE = """
-    QWidget { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #sidebar { background: #111827; border-right: 1px solid #1f2937; }
-    #brand { color: #818cf8; font-weight: 700; letter-spacing: 2px; font-size: 15px; }
-    #nav { text-align: left; background: transparent; color: #cbd5e1; border: 0;
-           border-radius: 8px; padding: 10px 12px; font-size: 14px; }
-    #nav:hover { background: #1f2937; }
-    #nav:checked { background: #312e81; color: #e0e7ff; font-weight: 700; }
-    #who { color: #64748b; font-size: 12px; }
-    #logout { background: #1f2937; color: #e2e8f0; border: 0; border-radius: 8px;
-              padding: 9px; font-size: 13px; font-weight: 600; }
-    #logout:hover { background: #334155; }
-"""

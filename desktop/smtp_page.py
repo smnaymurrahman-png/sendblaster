@@ -165,7 +165,7 @@ class SmtpPage(QWidget):
         layout.addSpacing(4)
         layout.addWidget(self.table)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     # ── Loading the current list ────────────────────────────────────────
     def refresh(self):
@@ -278,35 +278,3 @@ class SmtpPage(QWidget):
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #h1 { font-size: 22px; font-weight: 700; }
-    #sub { color: #94a3b8; font-size: 13px; }
-    #hint { color: #64748b; font-size: 12px; }
-    #count { color: #94a3b8; font-size: 13px; font-weight: 600; }
-    QLabel { color: #cbd5e1; font-size: 13px; }
-    QLineEdit { background: #1e293b; border: 1px solid #475569; border-radius: 8px;
-                padding: 9px 12px; font-size: 14px; color: #e2e8f0; }
-    QLineEdit:focus { border: 1px solid #6366f1; }
-    #primary { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-               padding: 10px 16px; font-size: 13px; font-weight: 700; }
-    #primary:disabled { background: #3730a3; color: #c7d2fe; }
-    #ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569;
-             border-radius: 8px; padding: 9px 14px; font-size: 13px; }
-    #ghost:hover { background: #1e293b; }
-    #remove { background: #7f1d1d; color: #fecaca; border: 0;
-              border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
-    #remove:hover { background: #991b1b; }
-    #message { font-size: 13px; font-weight: 600; padding: 10px; border-radius: 8px; }
-    #message[state="ok"]  { background: #052e1a; color: #bbf7d0; }
-    #message[state="err"] { background: #450a0a; color: #fecaca; }
-    QTableWidget { background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-                   gridline-color: #273449; }
-    QHeaderView::section { background: #1e293b; color: #94a3b8; border: 0;
-                           border-bottom: 1px solid #334155; padding: 10px;
-                           font-size: 12px; font-weight: 700; }
-    QTableWidget::item { padding: 10px; color: #e2e8f0; }
-"""

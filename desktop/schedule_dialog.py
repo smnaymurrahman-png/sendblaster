@@ -59,7 +59,7 @@ class ScheduleDialog(QDialog):
         row.addWidget(ok)
         layout.addLayout(row)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     def _accept(self):
         self._value = self.picker.dateTime().toString("yyyy-MM-dd HH:mm:ss")
@@ -67,17 +67,3 @@ class ScheduleDialog(QDialog):
 
     def get_value(self):
         return self._value
-
-
-_STYLE = """
-    QDialog { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    QLabel { color: #cbd5e1; font-size: 13px; }
-    #note { color: #94a3b8; font-size: 13px; }
-    QDateTimeEdit { background: #1e293b; border: 1px solid #475569; border-radius: 8px;
-                    padding: 9px 12px; color: #e2e8f0; font-size: 14px; }
-    #primary { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-               padding: 10px 18px; font-size: 13px; font-weight: 700; }
-    #ghost { background: transparent; color: #cbd5e1; border: 1px solid #475569;
-             border-radius: 8px; padding: 10px 16px; font-size: 13px; }
-"""

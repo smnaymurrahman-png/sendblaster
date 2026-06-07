@@ -64,7 +64,7 @@ class DashboardPage(QWidget):
         layout.addWidget(self.status)
         layout.addStretch()
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     def _stat_card(self, label):
         card = QFrame()
@@ -107,18 +107,3 @@ class DashboardPage(QWidget):
             self.status.setProperty("state", "warn")
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #h1 { font-size: 22px; font-weight: 700; }
-    #sub { color: #94a3b8; font-size: 13px; }
-    #statcard { background: #1e293b; border: 1px solid #334155; border-radius: 12px;
-                min-width: 150px; }
-    #statvalue { font-size: 30px; font-weight: 800; color: #818cf8; }
-    #statname { color: #94a3b8; font-size: 13px; font-weight: 600; }
-    #status { font-size: 13px; font-weight: 600; padding: 10px; border-radius: 8px; }
-    #status[state="ok"] { background: #052e1a; color: #bbf7d0; }
-    #status[state="warn"] { background: #422006; color: #fde68a; }
-"""

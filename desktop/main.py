@@ -9,6 +9,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QStackedWidget
 
+import theme
 from app_window import AppWindow
 from login_window import LoginWindow
 
@@ -52,6 +53,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    app.setStyleSheet(theme.STYLE)  # one shared design system, applied everywhere
     window = MainWindow()
     window.show()
     sys.exit(app.exec())

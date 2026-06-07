@@ -87,7 +87,7 @@ class CampaignPage(QWidget):
         layout.addSpacing(4)
         layout.addWidget(self.scroll, 1)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     # ── Load ────────────────────────────────────────────────────────────
     def refresh(self):
@@ -275,39 +275,3 @@ class CampaignPage(QWidget):
         self._worker = ApiWorker(api_client.schedule_campaign, self._token, number, None)
         self._worker.done.connect(lambda ok, data: self.refresh())
         self._worker.start()
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #h1 { font-size: 22px; font-weight: 700; }
-    #sub { color: #94a3b8; font-size: 13px; }
-    #count { color: #94a3b8; font-size: 13px; font-weight: 600; }
-    #warn { background: #422006; border: 1px solid #92400e; color: #fde68a;
-            font-size: 13px; padding: 10px; border-radius: 8px; }
-    #testbanner { background: #0c2a4a; border: 1px solid #1d4ed8; color: #bfdbfe;
-                  font-size: 12px; padding: 10px; border-radius: 8px; }
-    #card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; }
-    #cName { font-size: 15px; font-weight: 700; color: #e2e8f0; }
-    #cMeta { font-size: 12px; color: #94a3b8; }
-    QComboBox { background: #0f172a; border: 1px solid #475569; border-radius: 8px;
-                padding: 7px 10px; color: #e2e8f0; }
-    #ready { background: #14532d; color: #bbf7d0; border-radius: 14px;
-             padding: 5px; font-size: 12px; font-weight: 700; }
-    #tested { background: #0c2a4a; color: #bfdbfe; border-radius: 14px;
-              padding: 5px; font-size: 12px; font-weight: 700; }
-    #scheduled { background: #422006; color: #fde68a; border-radius: 14px;
-                 padding: 5px; font-size: 12px; font-weight: 700; }
-    #draft { background: #334155; color: #cbd5e1; border-radius: 14px;
-             padding: 5px; font-size: 12px; font-weight: 700; }
-    #schedule { background: transparent; color: #cbd5e1; border: 1px solid #475569;
-                border-radius: 8px; padding: 8px 12px; font-size: 12px; }
-    #schedule:disabled { border-color: #1e293b; color: #475569; }
-    #send { background: transparent; color: #c7d2fe; border: 1px solid #4f46e5;
-            border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 700; }
-    #send:disabled { border-color: #1e293b; color: #475569; }
-    #sendlive { background: #16a34a; color: #fff; border: 0; border-radius: 8px;
-                padding: 8px 14px; font-size: 12px; font-weight: 700; }
-    #sendlive:disabled { background: #1e293b; color: #475569; }
-    QScrollArea { background: transparent; }
-"""

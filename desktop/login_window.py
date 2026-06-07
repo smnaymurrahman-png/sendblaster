@@ -117,7 +117,7 @@ class LoginWindow(QWidget):
         for box in (self.email, self.password, self.code):
             box.returnPressed.connect(self._submit)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     def _submit(self):
         email = self.email.text().strip()
@@ -158,23 +158,3 @@ class LoginWindow(QWidget):
         self.password.clear()
         self.code.clear()
         self.message.hide()
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; }
-    #brand { color: #818cf8; font-weight: 700; letter-spacing: 2px; font-size: 13px; }
-    #title { font-size: 22px; font-weight: 700; }
-    #subtitle { color: #94a3b8; font-size: 13px; }
-    QLabel { color: #cbd5e1; font-size: 13px; font-weight: 600; }
-    QLineEdit { background: #0f172a; border: 1px solid #475569; border-radius: 8px;
-                padding: 10px 12px; font-size: 14px; color: #e2e8f0; }
-    QLineEdit:focus { border: 1px solid #6366f1; }
-    #primary { background: #4f46e5; color: #ffffff; border: 0; border-radius: 8px;
-               padding: 12px; font-size: 14px; font-weight: 700; margin-top: 8px; }
-    #primary:disabled { background: #3730a3; color: #c7d2fe; }
-    #message { font-size: 13px; font-weight: 600; padding: 8px; border-radius: 8px; }
-    #message[state="ok"]  { background: #052e1a; color: #bbf7d0; }
-    #message[state="err"] { background: #450a0a; color: #fecaca; }
-"""

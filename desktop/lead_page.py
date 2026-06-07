@@ -145,7 +145,7 @@ class EmailListPage(QWidget):
         layout.addSpacing(4)
         layout.addWidget(self.table)
 
-        self.setStyleSheet(_STYLE)
+        # styling comes from the shared global theme (see theme.py)
 
     # ── Loading the current list ────────────────────────────────────────
     def refresh(self):
@@ -221,25 +221,3 @@ class EmailListPage(QWidget):
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()
-
-
-_STYLE = """
-    QWidget { background: #0f172a; color: #e2e8f0;
-              font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-    #h1 { font-size: 22px; font-weight: 700; }
-    #sub { color: #94a3b8; font-size: 13px; }
-    #hint { color: #64748b; font-size: 12px; }
-    #count { color: #94a3b8; font-size: 13px; font-weight: 600; }
-    #primary { background: #4f46e5; color: #fff; border: 0; border-radius: 8px;
-               padding: 10px 16px; font-size: 13px; font-weight: 700; }
-    #primary:disabled { background: #3730a3; color: #c7d2fe; }
-    #message { font-size: 13px; font-weight: 600; padding: 10px; border-radius: 8px; }
-    #message[state="ok"]  { background: #052e1a; color: #bbf7d0; }
-    #message[state="err"] { background: #450a0a; color: #fecaca; }
-    QTableWidget { background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-                   gridline-color: #273449; }
-    QHeaderView::section { background: #1e293b; color: #94a3b8; border: 0;
-                           border-bottom: 1px solid #334155; padding: 10px;
-                           font-size: 12px; font-weight: 700; }
-    QTableWidget::item { padding: 10px; color: #e2e8f0; }
-"""
