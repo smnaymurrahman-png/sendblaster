@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccessCodeController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SmtpAccountController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -24,4 +25,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admin blocks/unblocks a team member (the kill switch).
     Route::patch('/users/{id}/status', [UserController::class, 'setStatus']);
+
+    // Sender (SMTP) accounts: list today's, or upload a fresh set (max 10).
+    Route::get('/smtp', [SmtpAccountController::class, 'index']);
+    Route::post('/smtp', [SmtpAccountController::class, 'store']);
 });

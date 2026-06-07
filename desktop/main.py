@@ -9,7 +9,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QStackedWidget
 
-from home_window import HomeWindow
+from app_window import AppWindow
 from login_window import LoginWindow
 
 
@@ -19,12 +19,12 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("TECMS — Desktop App")
-        self.resize(520, 560)
+        self.resize(900, 600)
 
         self.token = None
-        self.home = None
+        self.app_view = None
 
-        # A stack lets us flip between login and home in the same window.
+        # A stack lets us flip between login and the main app in one window.
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
@@ -33,21 +33,21 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.login)
 
     def _on_logged_in(self, token, user):
-        self.token = token  # kept for later phases (sending requests to the server)
+        self.token = token  # used for all server requests after login
 
-        self.home = HomeWindow(user)
-        self.home.logged_out.connect(self._on_logged_out)
-        self.stack.addWidget(self.home)
-        self.stack.setCurrentWidget(self.home)
+        self.app_view = AppWindow(token, user)
+        self.app_view.logged_out.connect(self._on_logged_out)
+        self.stack.addWidget(self.app_view)
+        self.stack.setCurrentWidget(self.app_view)
 
     def _on_logged_out(self):
         self.token = None
         self.stack.setCurrentWidget(self.login)
         self.login.reset()
-        if self.home is not None:
-            self.stack.removeWidget(self.home)
-            self.home.deleteLater()
-            self.home = None
+        if self.app_view is not None:
+            self.stack.removeWidget(self.app_view)
+            self.app_view.deleteLater()
+            self.app_view = None
 
 
 def main():

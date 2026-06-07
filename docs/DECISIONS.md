@@ -4,7 +4,7 @@
 
 | Decision | Choice | Notes |
 |---|---|---|
-| Default send mode | **Personalized** | One email per person, merge fields like `{full_name}`. BCC and personalization conflict — pick ONE mode per campaign, never mix silently. |
+| Send mode | **Personalized ONLY** (2026-06-06) | One email per person, merge fields like `{full_name}`, `{address}`, `{gender}`. Owner chose personalized-only for V1; **BCC dropped** (it cannot show each person's name, which conflicts with the core requirement). BCC may be added later as an optional toggle. |
 | Team devices | **Personal** | Team members use their own computers. |
 | Device fingerprinting | **Dropped** (2026-06-06) | Not needed. The admin kill switch (instant disable from the server) already covers the main security need, and skipping it avoids privacy concerns on personal computers. |
 
@@ -12,8 +12,9 @@
 
 **BCC vs. Personalization conflict.** BCC sends one identical email to up to 100
 hidden people (cannot say each person's name). Personalization sends one separate
-email per person (names/addresses merged in). The user picks ONE mode per
-campaign via a clear toggle. Never silently mix them.
+email per person (names/addresses merged in). They cannot be combined in one
+email. **Decision (2026-06-06): V1 is Personalized only** — every campaign sends a
+separate, name-merged email per person. BCC is not built in V1.
 
 ## Build order (never skip ahead — each phase depends on the one before)
 
@@ -36,6 +37,14 @@ campaign via a clear toggle. Never silently mix them.
 - **Sending engine:** sender rotation, delay between sends, daily limits, duplicate protection, automatic retry.
 - **Unsubscribe link:** required in V1 (not optional, not "later").
 - **Instant disable:** admin can disable any user from the server and their app stops working.
+
+## Storage of uploads (decided 2026-06-06)
+
+- Uploaded **SMTP accounts** and **email lists** are stored **on the server**
+  (encrypted at rest), tied to the user and the current day — not only on the
+  laptop. This keeps them company-controlled and lets them **auto-delete
+  centrally** when the daily access code expires. The desktop app uploads them,
+  lists them, and fetches them at send time.
 
 ## Things to always protect
 
