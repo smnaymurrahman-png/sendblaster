@@ -90,7 +90,7 @@ class AppWindow(QWidget):
 
         for index, (label, kind) in enumerate(SECTIONS):
             if kind == "smtp":
-                page = SmtpPage(self._token)
+                page = SmtpPage(self._token, self._user.get("email", ""))
             elif kind == "leads":
                 page = EmailListPage(self._token)
             elif kind == "body":

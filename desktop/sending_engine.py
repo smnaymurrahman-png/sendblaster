@@ -13,7 +13,10 @@ it reports "would send" for each person. Live SMTP sending is a later step.
 Runs on a background thread so the window stays responsive.
 """
 
+import smtplib
+import ssl
 import time
+from email.message import EmailMessage
 
 from PySide6.QtCore import QThread, Signal
 
@@ -21,6 +24,94 @@ import api_client
 
 MERGE_FIELDS = ["full_name", "email", "address", "gender", "phone"]
 UNSUBSCRIBE_TEXT = "You may unsubscribe to stop receiving our emails."
+
+# Known providers → (SMTP host, port). Unknown domains fall back to
+# smtp.<domain>:587, which many mail hosts use.
+SMTP_HOSTS = {
+    "gmail.com": ("smtp.gmail.com", 587),
+    "googlemail.com": ("smtp.gmail.com", 587),
+    "outlook.com": ("smtp-mail.outlook.com", 587),
+    "hotmail.com": ("smtp-mail.outlook.com", 587),
+    "live.com": ("smtp-mail.outlook.com", 587),
+    "office365.com": ("smtp.office365.com", 587),
+    "yahoo.com": ("smtp.mail.yahoo.com", 587),
+    "zoho.com": ("smtp.zoho.com", 587),
+}
+
+
+def smtp_host_for(email):
+    """Best-guess SMTP host + port from the sender's email domain."""
+    domain = email.split("@")[-1].strip().lower()
+    if domain in SMTP_HOSTS:
+        return SMTP_HOSTS[domain]
+    return ("smtp." + domain, 587)
+
+
+def send_email(sender_email, sender_password, to_email, subject, body, is_html):
+    """
+    Send one real email via SMTP (STARTTLS). Raises on failure so the caller
+    can show the reason. Returns nothing on success.
+    """
+    host, port = smtp_host_for(sender_email)
+
+    message = EmailMessage()
+    message["From"] = sender_email
+    message["To"] = to_email
+    message["Subject"] = subject or "(no subject)"
+    if is_html:
+        message.set_content("This email requires an HTML-capable mail client.")
+        message.add_alternative(body, subtype="html")
+    else:
+        message.set_content(body)
+
+    context = ssl.create_default_context()
+    with smtplib.SMTP(host, port, timeout=30) as server:
+        server.starttls(context=context)
+        server.login(sender_email, sender_password)
+        server.send_message(message)
+
+
+def friendly_smtp_error(error):
+    """Turn an SMTP exception into plain-language guidance."""
+    text = str(error)
+    if isinstance(error, smtplib.SMTPAuthenticationError) or "Username and Password not accepted" in text:
+        return (
+            "The mail server refused the login. For Gmail you must use an "
+            "App Password (not your normal password), with 2-step verification on."
+        )
+    if isinstance(error, smtplib.SMTPConnectError) or "getaddrinfo" in text or "Name or service" in text:
+        return "Could not reach the mail server. Check the sender's email/provider."
+    return f"Mail server error: {text}"
+
+
+class TestSendWorker(QThread):
+    """Sends ONE real email to a chosen address, to verify a sender works."""
+
+    done = Signal(bool, str)  # (ok, message)
+
+    def __init__(self, token, smtp_account_id, to_email, subject, body, is_html):
+        super().__init__()
+        self._token = token
+        self._id = smtp_account_id
+        self._to = to_email
+        self._subject = subject
+        self._body = body
+        self._is_html = is_html
+
+    def run(self):
+        ok, creds = api_client.get_smtp_credentials(self._token, self._id)
+        if not ok:
+            self.done.emit(False, creds.get("message", "Could not get the sender's login."))
+            return
+        try:
+            send_email(
+                creds["email"], creds["password"], self._to,
+                self._subject, self._body, self._is_html,
+            )
+        except Exception as error:  # noqa: BLE001 — surface any SMTP failure plainly
+            self.done.emit(False, friendly_smtp_error(error))
+            return
+        self.done.emit(True, f"Test email sent to {self._to} from {creds['email']}.")
 
 
 def personalize(text, lead):

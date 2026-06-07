@@ -105,6 +105,11 @@ def remove_smtp(token, account_id):
     return _request("DELETE", f"/api/smtp/{account_id}", token)
 
 
+def get_smtp_credentials(token, account_id):
+    """Fetch one sender's email + password (owner only) for live sending."""
+    return _request("GET", f"/api/smtp/{account_id}/credentials", token)
+
+
 def clear_smtp(token):
     """Remove all sender accounts."""
     return _request("DELETE", "/api/smtp", token)

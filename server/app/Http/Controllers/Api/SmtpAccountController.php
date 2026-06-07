@@ -129,6 +129,27 @@ class SmtpAccountController extends Controller
         return $this->listResponse($request->user()->id, 'All senders cleared.');
     }
 
+    /**
+     * Return ONE sender's email + decrypted password, for the owner only.
+     * The desktop app needs this to log in to the mail server and send.
+     */
+    public function credentials(Request $request, int $id): JsonResponse
+    {
+        $account = SmtpAccount::where('id', $id)
+            ->where('user_id', $request->user()->id)
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (! $account) {
+            return response()->json(['message' => 'That sender was not found.'], 404);
+        }
+
+        return response()->json([
+            'email' => $account->email,
+            'password' => $account->password, // decrypted by the model cast
+        ]);
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────
 
     /** Lowercased emails of the user's current (non-expired) senders. */

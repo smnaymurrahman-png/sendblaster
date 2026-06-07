@@ -34,6 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/smtp', [SmtpAccountController::class, 'index']);
     Route::post('/smtp', [SmtpAccountController::class, 'store']);
     Route::post('/smtp/add', [SmtpAccountController::class, 'add']);
+    Route::get('/smtp/{id}/credentials', [SmtpAccountController::class, 'credentials']);
     Route::delete('/smtp/{id}', [SmtpAccountController::class, 'destroy']);
     Route::delete('/smtp', [SmtpAccountController::class, 'clear']);
 

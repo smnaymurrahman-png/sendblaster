@@ -46,6 +46,21 @@ separate, name-merged email per person. BCC is not built in V1.
   centrally** when the daily access code expires. The desktop app uploads them,
   lists them, and fetches them at send time.
 
+## Live sending (decided 2026-06-07)
+
+- The desktop app does the actual SMTP sending (server never sends). So at
+  send time the app fetches the chosen sender's decrypted password from the
+  server via an **owner-only, authenticated** endpoint. Passwords stay
+  encrypted at rest and are only ever returned to the authenticated user who
+  uploaded them. (Revisit if we add stricter handling later.)
+- **SMTP host/port** is inferred from the sender's email domain (gmail →
+  smtp.gmail.com:587, etc.; custom domains try smtp.<domain>:587). A
+  per-account host field can be added later if needed.
+- Gmail/most providers require an **App Password** (not the normal login
+  password) for app SMTP login.
+- Safety: always offer a **real test to one address** before bulk sending,
+  and show a clear confirmation before any live send.
+
 ## Things to always protect
 
 - Never store passwords as plain readable text (use bcrypt).

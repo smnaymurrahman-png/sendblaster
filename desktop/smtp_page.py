@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
+from test_send_dialog import TestSendDialog
 from worker import ApiWorker
 
 MAX_ACCOUNTS = 10
@@ -60,10 +61,11 @@ def parse_smtp_file(path):
 
 
 class SmtpPage(QWidget):
-    def __init__(self, token):
+    def __init__(self, token, user_email=""):
         super().__init__()
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._token = token
+        self._user_email = user_email
         self._worker = None
         self._build_ui()
         self.refresh()
@@ -113,11 +115,17 @@ class SmtpPage(QWidget):
         self.clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clear_btn.clicked.connect(self._clear)
 
+        self.test_btn = QPushButton("✉  Send test email")
+        self.test_btn.setObjectName("ghost")
+        self.test_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.test_btn.clicked.connect(self._open_test)
+
         self.count_label = QLabel("")
         self.count_label.setObjectName("count")
 
         toolbar.addWidget(self.upload_btn)
         toolbar.addWidget(self.clear_btn)
+        toolbar.addWidget(self.test_btn)
         toolbar.addStretch()
         toolbar.addWidget(self.count_label)
 
@@ -207,6 +215,9 @@ class SmtpPage(QWidget):
 
     def _clear(self):
         self._run(api_client.clear_smtp, self._token, on_done=self._after_change)
+
+    def _open_test(self):
+        TestSendDialog(self, self._token, self._user_email).exec()
 
     def _after_change(self, ok, data):
         self._show_message(data.get("message", "Updated." if ok else "Failed."), ok=ok)
