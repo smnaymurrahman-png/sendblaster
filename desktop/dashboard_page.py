@@ -40,15 +40,15 @@ class DashboardPage(QWidget):
         self.grid.setSpacing(14)
         self._cards = {}
         specs = [
-            ("emails_sent", "Emails sent", 0, 0),
-            ("emails_failed", "Failed", 0, 1),
-            ("recipients", "Recipients", 0, 2),
-            ("campaigns_sent", "Campaigns sent", 1, 0),
-            ("campaigns_total", "Campaigns total", 1, 1),
-            ("senders", "Senders", 1, 2),
+            ("emails_sent", "Emails sent", "tileCyan", 0, 0),
+            ("emails_failed", "Failed", "tilePink", 0, 1),
+            ("recipients", "Recipients", "tileBlue", 0, 2),
+            ("campaigns_sent", "Campaigns sent", "tileGreen", 1, 0),
+            ("campaigns_total", "Campaigns total", "tilePurple", 1, 1),
+            ("senders", "Senders", "tileOrange", 1, 2),
         ]
-        for key, label, r, c in specs:
-            card, value = self._stat_card(label)
+        for key, label, tile, r, c in specs:
+            card, value = self._stat_card(label, tile)
             self._cards[key] = value
             self.grid.addWidget(card, r, c)
 
@@ -66,10 +66,11 @@ class DashboardPage(QWidget):
 
         # styling comes from the shared global theme (see theme.py)
 
-    def _stat_card(self, label):
+    def _stat_card(self, label, tile="statcard"):
         card = QFrame()
-        card.setObjectName("statcard")
+        card.setObjectName(tile)
         v = QVBoxLayout(card)
+        v.setContentsMargins(18, 16, 18, 16)
         value = QLabel("—")
         value.setObjectName("statvalue")
         name = QLabel(label)

@@ -91,27 +91,55 @@ class AppWindow(QWidget):
         self._sched_timer.start(60000)
         QTimer.singleShot(5000, self._check_due)  # first check soon after login
 
+    def _initials(self):
+        name = (self._user.get("name") or "U").strip()
+        parts = [p for p in name.split() if p]
+        if len(parts) >= 2:
+            return (parts[0][0] + parts[-1][0]).upper()
+        return (parts[0][:2] if parts else "U").upper()
+
     def _build_ui(self):
-        root = QHBoxLayout(self)
+        root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Sidebar ─────────────────────────────────────────────────────
+        # ── Top header (full width) ──────────────────────────────────────
+        header = QWidget()
+        header.setObjectName("header")
+        header.setFixedHeight(72)
+        h = QHBoxLayout(header)
+        h.setContentsMargins(20, 0, 22, 0)
+
+        brandbox = QVBoxLayout()
+        brandbox.setSpacing(1)
+        brand = QLabel("TECMS")
+        brand.setObjectName("headBrand")
+        tag = QLabel("CAMPAIGN MANAGER")
+        tag.setObjectName("headTag")
+        brandbox.addWidget(brand)
+        brandbox.addWidget(tag)
+
+        who = QLabel(f"{self._user.get('name', '')}\n{self._user.get('role', '')}")
+        who.setObjectName("headWho")
+        who.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        avatar = QLabel(self._initials())
+        avatar.setObjectName("avatar")
+        avatar.setFixedSize(42, 42)
+        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        h.addLayout(brandbox)
+        h.addStretch()
+        h.addWidget(who)
+        h.addSpacing(12)
+        h.addWidget(avatar)
+
+        # ── Icon-only sidebar ────────────────────────────────────────────
         sidebar = QWidget()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(200)
+        sidebar.setFixedWidth(72)
         side = QVBoxLayout(sidebar)
-        side.setContentsMargins(14, 18, 14, 18)
-        side.setSpacing(6)
-
-        brand = QLabel("TECMS")
-        brand.setObjectName("sideBrand")
-        tag = QLabel("CAMPAIGN MANAGER")
-        tag.setObjectName("sideTag")
-
-        side.addWidget(brand)
-        side.addWidget(tag)
-        side.addSpacing(18)
+        side.setContentsMargins(0, 14, 0, 14)
+        side.setSpacing(4)
 
         self.stack = QStackedWidget()
         self._nav_group = QButtonGroup(self)
@@ -132,30 +160,34 @@ class AppWindow(QWidget):
                 page = _placeholder(label)
             self.stack.addWidget(page)
 
-            btn = QPushButton(f"{ICONS.get(kind, '•')}    {label}")
+            btn = QPushButton(ICONS.get(kind, "•"))
             btn.setObjectName("nav")
             btn.setCheckable(True)
+            btn.setToolTip(label)
+            btn.setFixedSize(72, 48)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _=False, i=index: self._go(i))
             self._nav_group.addButton(btn, index)
             side.addWidget(btn)
 
         side.addStretch()
-
-        who = QLabel(f"{self._user.get('name', '')}\n{self._user.get('role', '')}")
-        who.setObjectName("who")
-
-        logout = QPushButton("Log out")
-        logout.setObjectName("logout")
+        logout = QPushButton("Log\nout")
+        logout.setObjectName("logoutIcon")
+        logout.setToolTip("Log out")
+        logout.setFixedSize(48, 40)
         logout.setCursor(Qt.CursorShape.PointingHandCursor)
         logout.clicked.connect(self.logged_out.emit)
+        side.addWidget(logout, alignment=Qt.AlignmentFlag.AlignHCenter)
 
-        side.addWidget(who)
-        side.addSpacing(6)
-        side.addWidget(logout)
+        # ── Assemble: header on top, [sidebar | content] below ───────────
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(0)
+        body.addWidget(sidebar)
+        body.addWidget(self.stack, 1)
 
-        root.addWidget(sidebar)
-        root.addWidget(self.stack, 1)
+        root.addWidget(header)
+        root.addLayout(body, 1)
 
         # Start on the Dashboard.
         self._nav_group.button(0).setChecked(True)

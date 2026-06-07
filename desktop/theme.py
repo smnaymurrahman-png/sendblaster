@@ -1,192 +1,176 @@
 """
-TECMS desktop — one shared design system.
+TECMS desktop — one shared design system (CFIT-inspired).
 
-A single source of truth for colors, type, spacing and component styles so
-every screen looks consistent. Inspired by clean dark dashboards: a deep navy
-base with ONE indigo→violet accent (green only for the live-send action,
-amber only for scheduled/warning — semantic, not decorative).
+Near-black app with a full-width top header, a narrow icon-only sidebar with
+a cyan active indicator, rounded dark cards on a slightly lighter content
+area, a cyan/teal primary accent, and vivid gradient tiles.
 
-Apply once on the QApplication (see main.py) so it cascades everywhere.
+Applied once on the QApplication (see main.py) so it cascades everywhere.
 """
 
 # ── Palette ─────────────────────────────────────────────────────────────
-BG = "#0b1020"          # app background (deep navy)
-SIDEBAR = "#0c1226"     # sidebar (slightly distinct)
-SURFACE = "#161d33"     # cards / panels
-FIELD = "#0f1730"       # inputs
-BORDER = "#26304d"      # hairlines / outlines
-TEXT = "#e8ecf6"        # primary text
-MUTED = "#9aa6c0"       # secondary text
-SUBTLE = "#647089"      # captions / placeholders
+BG = "#161619"          # content / pages (slightly lighter than chrome)
+CHROME = "#0e0e11"      # header + sidebar (darkest)
+SURFACE = "#212127"     # cards / panels
+SURFACE_2 = "#2a2a31"   # hover / elevated
+FIELD = "#1b1b20"       # inputs
+BORDER = "#2c2c34"      # hairlines
+TEXT = "#f4f5f7"        # primary text
+MUTED = "#a2a3ad"       # secondary text
+SUBTLE = "#6a6b76"      # captions / placeholders
 
-ACCENT = "#6366f1"      # indigo
-ACCENT_HI = "#818cf8"   # light indigo (values, highlights)
-SUCCESS = "#22c55e"
-DANGER = "#f87171"
+ACCENT = "#22d3ee"      # cyan (active, links, chart)
+ACCENT_DK = "#06222a"   # dark text on cyan
+SUCCESS = "#34d399"
+DANGER = "#fb7185"
 
 FONT = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 
-# Reusable gradient fragments.
-GRAD_ACCENT = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #6d6cf3, stop:1 #4f46e5)"
-GRAD_ACCENT_HOVER = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #7c7bf6, stop:1 #5b52ea)"
-GRAD_GREEN = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #22c55e, stop:1 #16a34a)"
+# Gradients (for tiles / accent buttons).
+GR_CYAN = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #22d3ee, stop:1 #0891b2)"
+GR_BLUE = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #3b82f6, stop:1 #1d4ed8)"
+GR_PURPLE = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #a855f7, stop:1 #7c3aed)"
+GR_ORANGE = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #fb923c, stop:1 #ea580c)"
+GR_PINK = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #f472b6, stop:1 #be185d)"
+GR_GREEN = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #34d399, stop:1 #059669)"
+GR_CYAN_BTN = "qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #2ddff0, stop:1 #06b6d4)"
 
 
 STYLE = f"""
 /* ── Base ─────────────────────────────────────────────────────────── */
-QWidget {{
-    background-color: {BG};
-    color: {TEXT};
-    font-family: {FONT};
-    font-size: 13px;
-}}
+QWidget {{ background-color: {BG}; color: {TEXT}; font-family: {FONT}; font-size: 13px; }}
 QMainWindow, QDialog {{ background-color: {BG}; }}
+QLabel {{ color: {TEXT}; font-size: 13px; background: transparent; }}
 QToolTip {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER};
-           padding: 6px 8px; border-radius: 6px; }}
+           padding: 6px 9px; border-radius: 6px; }}
 
 /* ── Headings & text ──────────────────────────────────────────────── */
-#h1, #title {{ font-size: 22px; font-weight: 800; color: {TEXT}; }}
+#h1, #title {{ font-size: 22px; font-weight: 800; color: {TEXT}; letter-spacing: 0.3px; }}
 #sub, #subtitle {{ color: {MUTED}; font-size: 13px; }}
 #hint {{ color: {SUBTLE}; font-size: 12px; }}
 #count {{ color: {MUTED}; font-size: 13px; font-weight: 600; }}
-QLabel {{ color: {TEXT}; font-size: 13px; background: transparent; }}
+
+/* ── Top header bar ───────────────────────────────────────────────── */
+#header {{ background: {CHROME}; border-bottom: 1px solid {BORDER}; }}
+#headBrand {{ color: {TEXT}; font-weight: 800; font-size: 19px; letter-spacing: 2px; }}
+#headTag {{ color: {ACCENT}; font-size: 10px; letter-spacing: 3px; font-weight: 700; }}
+#headWho {{ color: {MUTED}; font-size: 12px; }}
+#avatar {{ background: {GR_CYAN}; color: {ACCENT_DK}; font-weight: 800; font-size: 14px;
+          border-radius: 21px; }}
+
+/* ── Icon sidebar ─────────────────────────────────────────────────── */
+#sidebar {{ background: {CHROME}; border-right: 1px solid {BORDER}; }}
+#nav {{ background: transparent; color: {MUTED}; border: 0; border-left: 3px solid transparent;
+       border-radius: 0; font-size: 19px; padding: 10px; }}
+#nav:hover {{ color: {TEXT}; background: {SURFACE}; }}
+#nav:checked {{ color: {ACCENT}; border-left: 3px solid {ACCENT};
+              background: rgba(34,211,238,0.10); }}
+#logoutIcon {{ background: {SURFACE}; color: {MUTED}; border: 0; border-radius: 10px;
+              font-size: 10px; font-weight: 700; padding: 0; }}
+#logoutIcon:hover {{ background: rgba(251,113,133,0.18); color: {DANGER}; }}
 
 /* ── Inputs ───────────────────────────────────────────────────────── */
 QLineEdit, QTextEdit, QComboBox, QDateTimeEdit {{
-    background: {FIELD};
-    border: 1px solid {BORDER};
-    border-radius: 10px;
-    padding: 10px 12px;
-    color: {TEXT};
-    font-size: 14px;
-    selection-background-color: {ACCENT};
+    background: {FIELD}; border: 1px solid {BORDER}; border-radius: 10px;
+    padding: 10px 12px; color: {TEXT}; font-size: 14px;
+    selection-background-color: {ACCENT}; selection-color: {ACCENT_DK};
 }}
-QLineEdit:focus, QTextEdit:focus, QComboBox:focus, QDateTimeEdit:focus {{
-    border: 1px solid {ACCENT};
-}}
-QLineEdit::placeholder {{ color: {SUBTLE}; }}
+QLineEdit:focus, QTextEdit:focus, QComboBox:focus, QDateTimeEdit:focus {{ border: 1px solid {ACCENT}; }}
 QComboBox::drop-down {{ border: 0; width: 26px; }}
-QComboBox QAbstractItemView {{
-    background: {SURFACE}; color: {TEXT};
-    border: 1px solid {BORDER}; border-radius: 8px;
-    selection-background-color: {ACCENT};
-    outline: 0;
-}}
+QComboBox QAbstractItemView {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER};
+                             border-radius: 8px; selection-background-color: {ACCENT};
+                             selection-color: {ACCENT_DK}; outline: 0; }}
 QCheckBox {{ color: {MUTED}; font-size: 13px; spacing: 8px; background: transparent; }}
 
 /* ── Buttons ──────────────────────────────────────────────────────── */
-QPushButton {{
-    background: {GRAD_ACCENT}; color: #ffffff; border: 0;
-    border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600;
-}}
-QPushButton:hover {{ background: {GRAD_ACCENT_HOVER}; }}
-QPushButton:disabled {{ background: #232a44; color: {SUBTLE}; }}
-
-#primary {{ background: {GRAD_ACCENT}; color: #fff; border: 0; border-radius: 10px;
-           padding: 10px 18px; font-size: 13px; font-weight: 600; }}
-#primary:hover {{ background: {GRAD_ACCENT_HOVER}; }}
-#primary:disabled {{ background: #232a44; color: {SUBTLE}; }}
-
-#ghost {{ background: transparent; color: {TEXT}; border: 1px solid {BORDER};
-         border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 600; }}
+QPushButton {{ background: {GR_CYAN_BTN}; color: {ACCENT_DK}; border: 0; border-radius: 10px;
+              padding: 10px 18px; font-size: 13px; font-weight: 700; }}
+QPushButton:hover {{ background: #2ddff0; }}
+QPushButton:disabled {{ background: #26262d; color: {SUBTLE}; }}
+#primary {{ background: {GR_CYAN_BTN}; color: {ACCENT_DK}; border: 0; border-radius: 10px;
+          padding: 10px 18px; font-size: 13px; font-weight: 700; }}
+#primary:hover {{ background: #2ddff0; }}
+#primary:disabled {{ background: #26262d; color: {SUBTLE}; }}
+#ghost {{ background: transparent; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 10px;
+         padding: 9px 16px; font-size: 13px; font-weight: 600; }}
 #ghost:hover {{ background: {SURFACE}; border-color: {ACCENT}; }}
 #ghost:disabled {{ color: {SUBTLE}; border-color: {BORDER}; }}
-
-#link {{ background: transparent; color: {ACCENT_HI}; border: 0; font-size: 12px;
-        font-weight: 600; padding: 4px; }}
-
-#sendlive {{ background: {GRAD_GREEN}; color: #ffffff; border: 0; border-radius: 10px;
-            padding: 9px 16px; font-size: 12px; font-weight: 700; }}
-#sendlive:hover {{ background: #15803d; }}
-#sendlive:disabled {{ background: #232a44; color: {SUBTLE}; }}
-
+#link {{ background: transparent; color: {ACCENT}; border: 0; font-size: 12px; font-weight: 700; padding: 4px; }}
+#sendlive {{ background: {GR_GREEN}; color: #04231a; border: 0; border-radius: 10px;
+           padding: 9px 16px; font-size: 12px; font-weight: 800; }}
+#sendlive:hover {{ background: #10b981; }}
+#sendlive:disabled {{ background: #26262d; color: {SUBTLE}; }}
 #send, #schedule {{ background: transparent; color: {TEXT}; border: 1px solid {BORDER};
-                   border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 600; }}
+                  border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 600; }}
 #send:hover, #schedule:hover {{ background: {SURFACE}; border-color: {ACCENT}; }}
 #send:disabled, #schedule:disabled {{ color: {SUBTLE}; border-color: {BORDER}; }}
-
-#remove {{ background: rgba(248,113,113,0.16); color: #fecaca; border: 0;
-          border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; }}
-#remove:hover {{ background: rgba(248,113,113,0.28); }}
-
-#fmt {{ background: {FIELD}; color: {TEXT}; border: 1px solid {BORDER};
-       border-radius: 8px; padding: 6px; font-weight: 700; }}
+#remove {{ background: rgba(251,113,133,0.16); color: #fecdd3; border: 0; border-radius: 8px;
+          padding: 6px 12px; font-size: 12px; font-weight: 600; }}
+#remove:hover {{ background: rgba(251,113,133,0.30); }}
+#fmt {{ background: {FIELD}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px;
+       padding: 6px; font-weight: 700; }}
 #fmt:disabled {{ color: {SUBTLE}; }}
-#chip {{ background: rgba(99,102,241,0.18); color: {ACCENT_HI}; border: 1px solid #2c356b;
-        border-radius: 14px; padding: 5px 12px; font-size: 12px; font-weight: 600; }}
-#chip:hover {{ background: rgba(99,102,241,0.30); }}
+#chip {{ background: rgba(34,211,238,0.14); color: {ACCENT}; border: 1px solid #1c5360;
+        border-radius: 14px; padding: 5px 12px; font-size: 12px; font-weight: 700; }}
+#chip:hover {{ background: rgba(34,211,238,0.26); }}
+#logout {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 10px;
+          padding: 10px; font-size: 13px; font-weight: 600; }}
 
-#logout {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER};
-          border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 600; }}
-#logout:hover {{ background: #1d2540; }}
+/* ── Cards ────────────────────────────────────────────────────────── */
+#card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; }}
+#loginCard, #card[role="login"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 18px; }}
+#brand {{ color: {ACCENT}; font-weight: 800; letter-spacing: 3px; font-size: 14px; }}
 
-/* ── Cards & panels ───────────────────────────────────────────────── */
-#card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px; }}
-#statcard {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
-            min-width: 150px; }}
-#statvalue {{ font-size: 30px; font-weight: 800; color: {ACCENT_HI}; }}
-#statname {{ color: {MUTED}; font-size: 13px; font-weight: 600; }}
-
-/* login card */
-#loginCard {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; }}
-#brand {{ color: {ACCENT_HI}; font-weight: 800; letter-spacing: 2px; font-size: 14px; }}
-
-/* ── Sidebar ──────────────────────────────────────────────────────── */
-#sidebar {{ background: {SIDEBAR}; border-right: 1px solid {BORDER}; }}
-#sideBrand {{ color: {TEXT}; font-weight: 800; letter-spacing: 1px; font-size: 17px; }}
-#sideTag {{ color: {SUBTLE}; font-size: 11px; letter-spacing: 1px; }}
-#nav {{ text-align: left; background: transparent; color: {MUTED}; border: 0;
-       border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; }}
-#nav:hover {{ background: #161d33; color: {TEXT}; }}
-#nav:checked {{ background: {GRAD_ACCENT}; color: #ffffff; }}
-#who {{ color: {SUBTLE}; font-size: 12px; }}
+/* dashboard gradient tiles */
+#statcard {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 16px; min-width: 150px; }}
+#statvalue {{ font-size: 32px; font-weight: 800; color: #ffffff; }}
+#statname {{ color: rgba(255,255,255,0.82); font-size: 13px; font-weight: 700; }}
+#tileCyan   {{ background: {GR_CYAN};   border: 0; border-radius: 16px; min-width: 150px; }}
+#tileBlue   {{ background: {GR_BLUE};   border: 0; border-radius: 16px; min-width: 150px; }}
+#tilePurple {{ background: {GR_PURPLE}; border: 0; border-radius: 16px; min-width: 150px; }}
+#tileOrange {{ background: {GR_ORANGE}; border: 0; border-radius: 16px; min-width: 150px; }}
+#tilePink   {{ background: {GR_PINK};   border: 0; border-radius: 16px; min-width: 150px; }}
+#tileGreen  {{ background: {GR_GREEN};  border: 0; border-radius: 16px; min-width: 150px; }}
 
 /* ── Tables ───────────────────────────────────────────────────────── */
-QTableWidget {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px;
+QTableWidget {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
                gridline-color: {BORDER}; }}
 QHeaderView::section {{ background: {SURFACE}; color: {MUTED}; border: 0;
-                       border-bottom: 1px solid {BORDER}; padding: 11px;
-                       font-size: 12px; font-weight: 700; }}
+                       border-bottom: 1px solid {BORDER}; padding: 11px; font-size: 12px; font-weight: 700; }}
 QTableWidget::item {{ padding: 10px; color: {TEXT}; }}
 QScrollArea {{ background: transparent; border: 0; }}
 
 /* ── Status badges ────────────────────────────────────────────────── */
-#ready {{ background: rgba(34,197,94,0.16); color: #86efac; border-radius: 12px;
-         padding: 5px; font-size: 12px; font-weight: 700; }}
-#tested {{ background: rgba(99,102,241,0.18); color: {ACCENT_HI}; border-radius: 12px;
-          padding: 5px; font-size: 12px; font-weight: 700; }}
-#scheduled {{ background: rgba(245,158,11,0.16); color: #fcd34d; border-radius: 12px;
-             padding: 5px; font-size: 12px; font-weight: 700; }}
-#draft {{ background: #232a44; color: {MUTED}; border-radius: 12px;
-         padding: 5px; font-size: 12px; font-weight: 700; }}
+#ready {{ background: rgba(52,211,153,0.18); color: #6ee7b7; border-radius: 12px; padding: 5px;
+         font-size: 12px; font-weight: 700; }}
+#tested {{ background: rgba(34,211,238,0.18); color: {ACCENT}; border-radius: 12px; padding: 5px;
+          font-size: 12px; font-weight: 700; }}
+#scheduled {{ background: rgba(245,158,11,0.18); color: #fcd34d; border-radius: 12px; padding: 5px;
+             font-size: 12px; font-weight: 700; }}
+#draft {{ background: {SURFACE_2}; color: {MUTED}; border-radius: 12px; padding: 5px;
+         font-size: 12px; font-weight: 700; }}
 #cName {{ font-size: 15px; font-weight: 700; color: {TEXT}; }}
 #cMeta {{ font-size: 12px; color: {MUTED}; }}
 
 /* ── Banners / messages ───────────────────────────────────────────── */
-#message, #status, #result {{ font-size: 13px; font-weight: 600; padding: 10px;
-                             border-radius: 10px; }}
-#message[state="ok"], #status[state="ok"], #result[state="ok"] {{
-    background: rgba(34,197,94,0.14); color: #bbf7d0; }}
-#message[state="err"], #result[state="err"] {{
-    background: rgba(248,113,113,0.14); color: #fecaca; }}
-#status[state="warn"], #warn {{ background: rgba(245,158,11,0.14); color: #fde68a;
-                               border: 1px solid #5a4413; border-radius: 10px;
-                               padding: 10px; font-size: 13px; }}
-#testbanner, #info {{ background: rgba(99,102,241,0.12); border: 1px solid #2c356b;
-                     color: #c7cdf7; font-size: 12px; padding: 10px; border-radius: 10px; }}
-#banner {{ background: rgba(245,158,11,0.14); border: 1px solid #5a4413; color: #fde68a;
+#message, #status, #result {{ font-size: 13px; font-weight: 600; padding: 10px; border-radius: 10px; }}
+#message[state="ok"], #status[state="ok"], #result[state="ok"] {{ background: rgba(52,211,153,0.16); color: #a7f3d0; }}
+#message[state="err"], #result[state="err"] {{ background: rgba(251,113,133,0.16); color: #fecdd3; }}
+#status[state="warn"], #warn {{ background: rgba(245,158,11,0.14); color: #fde68a; border: 1px solid #5a4413;
+                               border-radius: 10px; padding: 10px; font-size: 13px; }}
+#testbanner, #info {{ background: rgba(34,211,238,0.10); border: 1px solid #1c5360; color: #b6f0fa;
+                     font-size: 12px; padding: 10px; border-radius: 10px; }}
+#banner {{ background: rgba(245,158,11,0.16); border: 1px solid #5a4413; color: #fde68a;
           font-weight: 700; padding: 8px 10px; border-radius: 8px; }}
 #tally {{ font-weight: 700; color: {TEXT}; }}
 #note {{ color: {MUTED}; font-size: 13px; }}
 
-/* ── Progress ─────────────────────────────────────────────────────── */
+/* ── Progress & scrollbars ────────────────────────────────────────── */
 QProgressBar {{ background: {FIELD}; border: 1px solid {BORDER}; border-radius: 8px;
                text-align: center; color: {TEXT}; height: 18px; }}
-QProgressBar::chunk {{ background: {GRAD_ACCENT}; border-radius: 7px; }}
-
-/* ── Scrollbars ───────────────────────────────────────────────────── */
+QProgressBar::chunk {{ background: {GR_CYAN_BTN}; border-radius: 7px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: #2c3654; border-radius: 5px; min-height: 30px; }}
-QScrollBar::handle:vertical:hover {{ background: #3a456a; }}
+QScrollBar::handle:vertical {{ background: #34343d; border-radius: 5px; min-height: 30px; }}
+QScrollBar::handle:vertical:hover {{ background: #42424d; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 """
