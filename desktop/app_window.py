@@ -105,7 +105,7 @@ class AppWindow(QWidget):
             btn.setObjectName("nav")
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(lambda _=False, i=index: self.stack.setCurrentIndex(i))
+            btn.clicked.connect(lambda _=False, i=index: self._go(i))
             self._nav_group.addButton(btn, index)
             side.addWidget(btn)
 
@@ -131,6 +131,13 @@ class AppWindow(QWidget):
         self.stack.setCurrentIndex(1)
 
         self.setStyleSheet(_STYLE)
+
+    def _go(self, index):
+        """Switch to a section AND reload its data, so it's never stale."""
+        self.stack.setCurrentIndex(index)
+        page = self.stack.widget(index)
+        if hasattr(page, "refresh"):
+            page.refresh()
 
 
 _STYLE = """
