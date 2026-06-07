@@ -7,7 +7,9 @@ only Email SMTP is built; the rest are clearly-labelled placeholders that will
 be filled in over the next steps.
 """
 
-from PySide6.QtCore import Qt, Signal
+from datetime import datetime
+
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -17,6 +19,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+import api_client
+from send_dialog import SendDialog
+from worker import ApiWorker
 
 from campaign_page import CampaignPage
 from dashboard_page import DashboardPage
@@ -65,6 +71,16 @@ class AppWindow(QWidget):
         self._token = token
         self._user = user or {}
         self._build_ui()
+
+        # Scheduling: every minute, look for due scheduled campaigns and run
+        # them live automatically (works while the app is open).
+        self._running = set()       # campaign numbers currently sending
+        self._sched_dialogs = []    # keep dialog refs alive
+        self._sched_worker = None
+        self._sched_timer = QTimer(self)
+        self._sched_timer.timeout.connect(self._check_due)
+        self._sched_timer.start(60000)
+        QTimer.singleShot(5000, self._check_due)  # first check soon after login
 
     def _build_ui(self):
         root = QHBoxLayout(self)
@@ -139,6 +155,44 @@ class AppWindow(QWidget):
         """Switch to a section AND reload its data, so it's never stale."""
         self.stack.setCurrentIndex(index)
         page = self.stack.widget(index)
+        if hasattr(page, "refresh"):
+            page.refresh()
+
+    # ── Scheduled-send auto-runner ──────────────────────────────────────
+    def _check_due(self):
+        """Ask the server for campaigns and run any that are scheduled + due."""
+        self._sched_worker = ApiWorker(api_client.get_campaigns, self._token)
+        self._sched_worker.done.connect(self._on_campaigns_for_schedule)
+        self._sched_worker.start()
+
+    def _on_campaigns_for_schedule(self, ok, data):
+        if not ok:
+            return
+        now = datetime.now()
+        for c in data.get("campaigns", []):
+            if c.get("status") != "scheduled" or not c.get("scheduled_at"):
+                continue
+            if not c.get("ready") or c["number"] in self._running:
+                continue
+            try:
+                when = datetime.strptime(c["scheduled_at"], "%Y-%m-%d %H:%M:%S")
+            except (ValueError, TypeError):
+                continue
+            if when <= now:
+                self._run_scheduled(c)
+
+    def _run_scheduled(self, campaign):
+        number = campaign["number"]
+        self._running.add(number)
+        dialog = SendDialog(self, self._token, campaign, test_mode=False)
+        dialog.finished.connect(lambda _=0, n=number: self._scheduled_done(n))
+        self._sched_dialogs.append(dialog)
+        dialog.show()  # non-modal, so other scheduled sends can still fire
+
+    def _scheduled_done(self, number):
+        self._running.discard(number)
+        # Refresh whatever section is open so counts/status update.
+        page = self.stack.currentWidget()
         if hasattr(page, "refresh"):
             page.refresh()
 

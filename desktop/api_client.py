@@ -146,6 +146,13 @@ def set_campaign_sender(token, number, smtp_account_id):
     )
 
 
+def schedule_campaign(token, number, scheduled_at):
+    """Set (string 'YYYY-MM-DD HH:MM:SS') or clear (None) a campaign's schedule."""
+    return _request(
+        "PATCH", f"/api/campaigns/{number}", token, {"scheduled_at": scheduled_at}
+    )
+
+
 def complete_campaign(token, number, sent_count, failed_count, test):
     """Record a campaign run's outcome (test or live)."""
     return _request(

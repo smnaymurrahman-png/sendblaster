@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
+from schedule_dialog import ScheduleDialog
 from send_dialog import SendDialog
 from worker import ApiWorker
 
@@ -137,9 +138,9 @@ class CampaignPage(QWidget):
     def _card(self, c):
         card = QFrame()
         card.setObjectName("card")
-        row = QHBoxLayout(card)
-        row.setContentsMargins(16, 14, 16, 14)
-        row.setSpacing(10)
+        outer = QVBoxLayout(card)
+        outer.setContentsMargins(16, 12, 16, 12)
+        outer.setSpacing(10)
 
         left = QVBoxLayout()
         left.setSpacing(2)
@@ -151,6 +152,8 @@ class CampaignPage(QWidget):
         if c.get("sent_count"):
             word = "sent" if c.get("status") == "sent" else "tested"
             meta_text += f"  ·  {c['sent_count']} {word}"
+        if c.get("status") == "scheduled" and c.get("scheduled_at"):
+            meta_text += f"  ·  ⏰ {c['scheduled_at']}"
         people = QLabel(meta_text)
         people.setObjectName("cMeta")
         left.addWidget(name)
@@ -191,17 +194,39 @@ class CampaignPage(QWidget):
         live_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         live_btn.clicked.connect(lambda _=False, camp=c: self._run_campaign(camp, test=False))
 
-        row.addLayout(left, 1)
-        row.addWidget(picker)
-        row.addWidget(status)
-        row.addWidget(test_btn)
-        row.addWidget(live_btn)
+        scheduled = c.get("status") == "scheduled"
+        sched_btn = QPushButton("Cancel schedule" if scheduled else "Schedule")
+        sched_btn.setObjectName("schedule")
+        sched_btn.setEnabled(bool(c.get("ready")) or scheduled)
+        sched_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        if scheduled:
+            sched_btn.clicked.connect(lambda _=False, num=c["number"]: self._unschedule(num))
+        else:
+            sched_btn.clicked.connect(lambda _=False, camp=c: self._schedule(camp))
+
+        # Top row: name/meta on the left, status badge on the right.
+        top = QHBoxLayout()
+        top.addLayout(left, 1)
+        top.addWidget(status)
+
+        # Bottom row: sender picker, then the action buttons.
+        bottom = QHBoxLayout()
+        bottom.addWidget(picker)
+        bottom.addStretch()
+        bottom.addWidget(test_btn)
+        bottom.addWidget(live_btn)
+        bottom.addWidget(sched_btn)
+
+        outer.addLayout(top)
+        outer.addLayout(bottom)
         return card
 
     def _status_badge(self, c):
         status = c.get("status")
         if status == "sent":
             return "Sent", "ready"
+        if status == "scheduled":
+            return "Scheduled", "scheduled"
         if status == "tested":
             return "Tested", "tested"
         if c.get("ready"):
@@ -237,6 +262,20 @@ class CampaignPage(QWidget):
         dialog.exec()
         self.refresh()  # reflect the new tested/sent status
 
+    def _schedule(self, campaign):
+        dialog = ScheduleDialog(self, campaign)
+        if dialog.exec() and dialog.get_value():
+            self._worker = ApiWorker(
+                api_client.schedule_campaign, self._token, campaign["number"], dialog.get_value()
+            )
+            self._worker.done.connect(lambda ok, data: self.refresh())
+            self._worker.start()
+
+    def _unschedule(self, number):
+        self._worker = ApiWorker(api_client.schedule_campaign, self._token, number, None)
+        self._worker.done.connect(lambda ok, data: self.refresh())
+        self._worker.start()
+
 
 _STYLE = """
     QWidget { background: #0f172a; color: #e2e8f0;
@@ -257,8 +296,13 @@ _STYLE = """
              padding: 5px; font-size: 12px; font-weight: 700; }
     #tested { background: #0c2a4a; color: #bfdbfe; border-radius: 14px;
               padding: 5px; font-size: 12px; font-weight: 700; }
+    #scheduled { background: #422006; color: #fde68a; border-radius: 14px;
+                 padding: 5px; font-size: 12px; font-weight: 700; }
     #draft { background: #334155; color: #cbd5e1; border-radius: 14px;
              padding: 5px; font-size: 12px; font-weight: 700; }
+    #schedule { background: transparent; color: #cbd5e1; border: 1px solid #475569;
+                border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+    #schedule:disabled { border-color: #1e293b; color: #475569; }
     #send { background: transparent; color: #c7d2fe; border: 1px solid #4f46e5;
             border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 700; }
     #send:disabled { border-color: #1e293b; color: #475569; }

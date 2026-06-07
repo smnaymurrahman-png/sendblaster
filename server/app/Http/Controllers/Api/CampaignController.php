@@ -105,14 +105,16 @@ class CampaignController extends Controller
     }
 
     /**
-     * Assign (or clear) the sender account for one campaign.
+     * Update one campaign: assign/clear its sender, and/or set/clear a
+     * scheduled time. Only the fields actually sent are changed.
      */
     public function update(Request $request, int $number): JsonResponse
     {
         $user = $request->user();
 
         $data = $request->validate([
-            'smtp_account_id' => ['nullable', 'integer'],
+            'smtp_account_id' => ['sometimes', 'nullable', 'integer'],
+            'scheduled_at' => ['sometimes', 'nullable', 'date'],
         ]);
 
         $campaign = Campaign::where('user_id', $user->id)
@@ -124,18 +126,32 @@ class CampaignController extends Controller
             return response()->json(['message' => 'That campaign does not exist.'], 404);
         }
 
-        // A chosen sender must be one of this user's current senders.
-        if (! empty($data['smtp_account_id'])) {
-            $owns = SmtpAccount::where('id', $data['smtp_account_id'])
-                ->where('user_id', $user->id)
-                ->where('expires_at', '>', now())
-                ->exists();
-            if (! $owns) {
-                return response()->json(['message' => 'That sender is not available.'], 422);
+        if ($request->has('smtp_account_id')) {
+            // A chosen sender must be one of this user's current senders.
+            if (! empty($data['smtp_account_id'])) {
+                $owns = SmtpAccount::where('id', $data['smtp_account_id'])
+                    ->where('user_id', $user->id)
+                    ->where('expires_at', '>', now())
+                    ->exists();
+                if (! $owns) {
+                    return response()->json(['message' => 'That sender is not available.'], 422);
+                }
+            }
+            $campaign->smtp_account_id = $data['smtp_account_id'] ?: null;
+        }
+
+        if ($request->has('scheduled_at')) {
+            if (! empty($data['scheduled_at'])) {
+                $campaign->scheduled_at = $data['scheduled_at'];
+                $campaign->status = 'scheduled';
+            } else {
+                $campaign->scheduled_at = null;
+                if ($campaign->status === 'scheduled') {
+                    $campaign->status = 'draft';
+                }
             }
         }
 
-        $campaign->smtp_account_id = $data['smtp_account_id'] ?: null;
         $campaign->save();
 
         return response()->json(['message' => 'Campaign updated.']);
