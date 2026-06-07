@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccessCodeController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\EmailBodyController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\SmtpAccountController;
@@ -39,4 +40,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Email body (the composed message draft, with optional PDF attachment).
     Route::get('/email-body', [EmailBodyController::class, 'show']);
     Route::post('/email-body', [EmailBodyController::class, 'store']);
+
+    // Campaigns 1–10: view today's slots, or assign a sender to one.
+    Route::get('/campaigns', [CampaignController::class, 'index']);
+    Route::patch('/campaigns/{number}', [CampaignController::class, 'update']);
 });

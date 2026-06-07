@@ -108,6 +108,19 @@ def upload_leads(token, leads):
     return _request("POST", "/api/leads", token, {"leads": leads})
 
 
+def get_campaigns(token):
+    """Load today's campaign slots + senders. Returns (ok, data)."""
+    return _request("GET", "/api/campaigns", token)
+
+
+def set_campaign_sender(token, number, smtp_account_id):
+    """Assign (or clear, with None) the sender for one campaign."""
+    return _request(
+        "PATCH", f"/api/campaigns/{number}", token,
+        {"smtp_account_id": smtp_account_id},
+    )
+
+
 def get_email_body(token):
     """Load the saved email draft. Returns (ok, data)."""
     return _request("GET", "/api/email-body", token)

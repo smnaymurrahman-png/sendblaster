@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from campaign_page import CampaignPage
 from email_body_page import EmailBodyPage
 from lead_page import EmailListPage
 from smtp_page import SmtpPage
@@ -28,7 +29,7 @@ SECTIONS = [
     ("Email SMTP", "smtp"),
     ("Email List", "leads"),
     ("Email Body", "body"),
-    ("Campaigns", None),
+    ("Campaigns", "campaigns"),
 ]
 
 
@@ -94,6 +95,8 @@ class AppWindow(QWidget):
                 page = EmailListPage(self._token)
             elif kind == "body":
                 page = EmailBodyPage(self._token)
+            elif kind == "campaigns":
+                page = CampaignPage(self._token)
             else:
                 page = _placeholder(label)
             self.stack.addWidget(page)
