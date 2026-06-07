@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Email body (the composed message draft, with optional PDF attachment).
     Route::get('/email-body', [EmailBodyController::class, 'show']);
     Route::post('/email-body', [EmailBodyController::class, 'store']);
+    Route::get('/email-body/pdf', [EmailBodyController::class, 'pdf']);
 
     // Campaigns 1–10: view today's slots, or assign a sender to one.
     Route::get('/campaigns', [CampaignController::class, 'index']);

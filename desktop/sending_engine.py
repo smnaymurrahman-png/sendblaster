@@ -47,8 +47,11 @@ def smtp_host_for(email):
     return ("smtp." + domain, 587)
 
 
-def build_message(from_email, to_email, subject, body, is_html):
-    """Build one EmailMessage (plain or HTML)."""
+def build_message(from_email, to_email, subject, body, is_html, attachment=None):
+    """
+    Build one EmailMessage (plain or HTML). `attachment`, if given, is a
+    (filename, bytes) PDF that gets attached.
+    """
     message = EmailMessage()
     message["From"] = from_email
     message["To"] = to_email
@@ -58,16 +61,22 @@ def build_message(from_email, to_email, subject, body, is_html):
         message.add_alternative(body, subtype="html")
     else:
         message.set_content(body)
+    if attachment:
+        filename, data = attachment
+        message.add_attachment(
+            data, maintype="application", subtype="pdf", filename=filename
+        )
     return message
 
 
-def send_email(sender_email, sender_password, to_email, subject, body, is_html):
+def send_email(sender_email, sender_password, to_email, subject, body, is_html,
+               attachment=None):
     """
     Send one real email via SMTP (STARTTLS). Raises on failure so the caller
     can show the reason. Returns nothing on success.
     """
     host, port = smtp_host_for(sender_email)
-    message = build_message(sender_email, to_email, subject, body, is_html)
+    message = build_message(sender_email, to_email, subject, body, is_html, attachment)
     context = ssl.create_default_context()
     with smtplib.SMTP(host, port, timeout=30) as server:
         server.starttls(context=context)
@@ -93,7 +102,8 @@ class TestSendWorker(QThread):
 
     done = Signal(bool, str)  # (ok, message)
 
-    def __init__(self, token, smtp_account_id, to_email, subject, body, is_html):
+    def __init__(self, token, smtp_account_id, to_email, subject, body, is_html,
+                 pdf_filename=None):
         super().__init__()
         self._token = token
         self._id = smtp_account_id
@@ -101,21 +111,30 @@ class TestSendWorker(QThread):
         self._subject = subject
         self._body = body
         self._is_html = is_html
+        self._pdf_filename = pdf_filename
 
     def run(self):
         ok, creds = api_client.get_smtp_credentials(self._token, self._id)
         if not ok:
             self.done.emit(False, creds.get("message", "Could not get the sender's login."))
             return
+
+        attachment = None
+        if self._pdf_filename:
+            ok, pdf_bytes = api_client.get_email_body_pdf(self._token)
+            if ok and pdf_bytes:
+                attachment = (self._pdf_filename, pdf_bytes)
+
         try:
             send_email(
                 creds["email"], creds["password"], self._to,
-                self._subject, self._body, self._is_html,
+                self._subject, self._body, self._is_html, attachment,
             )
         except Exception as error:  # noqa: BLE001 — surface any SMTP failure plainly
             self.done.emit(False, friendly_smtp_error(error))
             return
-        self.done.emit(True, f"Test email sent to {self._to} from {creds['email']}.")
+        suffix = " (with PDF)" if attachment else ""
+        self.done.emit(True, f"Test email sent to {self._to} from {creds['email']}{suffix}.")
 
 
 def personalize(text, lead):
@@ -169,6 +188,13 @@ class SendWorker(QThread):
         include_unsub = bool(body.get("include_unsubscribe", True))
         is_html = body.get("format", "html") == "html"
 
+        # Fetch the PDF once (live only) so we can attach it to every email.
+        attachment = None
+        if not self._test and body.get("pdf_filename"):
+            ok, pdf_bytes = api_client.get_email_body_pdf(self._token)
+            if ok and pdf_bytes:
+                attachment = (body["pdf_filename"], pdf_bytes)
+
         # For a live run, open ONE SMTP connection and log in up front, so an
         # auth problem is caught immediately (not 100 times).
         server = None
@@ -219,7 +245,9 @@ class SendWorker(QThread):
                 self.progress.emit(index, email, "would send ✓")
             else:
                 try:
-                    msg = build_message(sender_email, email, subject, message_body, is_html)
+                    msg = build_message(
+                        sender_email, email, subject, message_body, is_html, attachment
+                    )
                     server.send_message(msg)
                     sent += 1
                     self.progress.emit(index, email, "sent ✓")

@@ -122,7 +122,8 @@ class TestSendDialog(QDialog):
         self._show("Sending… this can take a few seconds.", ok=True)
 
         self._worker = TestSendWorker(
-            self._token, sender_id, to_email, subject, body_text, is_html
+            self._token, sender_id, to_email, subject, body_text, is_html,
+            pdf_filename=self._body.get("pdf_filename"),
         )
         self._worker.done.connect(self._on_done)
         self._worker.start()

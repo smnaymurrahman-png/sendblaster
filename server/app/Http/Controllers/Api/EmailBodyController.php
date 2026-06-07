@@ -79,4 +79,22 @@ class EmailBodyController extends Controller
             'pdf_filename' => $draft->pdf_filename,
         ], 200);
     }
+
+    /**
+     * Download the saved PDF attachment (owner only) so the app can attach it
+     * to outgoing emails.
+     */
+    public function pdf(Request $request)
+    {
+        $draft = EmailBody::where('user_id', $request->user()->id)->first();
+
+        if (! $draft || ! $draft->pdf_path || ! Storage::exists($draft->pdf_path)) {
+            return response()->json(['message' => 'No PDF attached.'], 404);
+        }
+
+        return response(Storage::get($draft->pdf_path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $draft->pdf_filename . '"',
+        ]);
+    }
 }

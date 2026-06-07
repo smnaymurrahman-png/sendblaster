@@ -154,6 +154,21 @@ def get_email_body(token):
     return _request("GET", "/api/email-body", token)
 
 
+def get_email_body_pdf(token):
+    """Download the saved PDF attachment. Returns (ok, bytes)."""
+    try:
+        response = requests.get(
+            f"{SERVER_URL}/api/email-body/pdf",
+            headers=_auth_headers(token),
+            timeout=30,
+        )
+    except requests.exceptions.RequestException:
+        return False, None
+    if response.status_code == 200:
+        return True, response.content
+    return False, None
+
+
 def save_email_body(token, fields, pdf_path=None, remove_pdf=False):
     """
     Save the email draft. `fields` has subject, body, format,
