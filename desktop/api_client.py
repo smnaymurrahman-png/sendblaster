@@ -91,3 +91,16 @@ def upload_smtp(token, accounts):
     `accounts` is a list of {'email': ..., 'password': ...} dicts.
     """
     return _request("POST", "/api/smtp", token, {"accounts": accounts})
+
+
+def get_leads(token):
+    """List today's recipients. Returns (ok, data) with data['leads']."""
+    return _request("GET", "/api/leads", token)
+
+
+def upload_leads(token, leads):
+    """
+    Save a fresh recipient list (replaces today's list).
+    `leads` is a list of dicts with full_name/email/address/gender/phone.
+    """
+    return _request("POST", "/api/leads", token, {"leads": leads})

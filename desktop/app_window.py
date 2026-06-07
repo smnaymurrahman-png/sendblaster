@@ -18,13 +18,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from lead_page import EmailListPage
 from smtp_page import SmtpPage
 
 # Sidebar items: (label, builder). A builder that is None gets a placeholder.
 SECTIONS = [
     ("Dashboard", None),
     ("Email SMTP", "smtp"),
-    ("Email List", None),
+    ("Email List", "leads"),
     ("Email Body", None),
     ("Campaigns", None),
 ]
@@ -88,6 +89,8 @@ class AppWindow(QWidget):
         for index, (label, kind) in enumerate(SECTIONS):
             if kind == "smtp":
                 page = SmtpPage(self._token)
+            elif kind == "leads":
+                page = EmailListPage(self._token)
             else:
                 page = _placeholder(label)
             self.stack.addWidget(page)

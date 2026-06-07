@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccessCodeController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\SmtpAccountController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
@@ -29,4 +30,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Sender (SMTP) accounts: list today's, or upload a fresh set (max 10).
     Route::get('/smtp', [SmtpAccountController::class, 'index']);
     Route::post('/smtp', [SmtpAccountController::class, 'store']);
+
+    // Email list (recipients): list today's, or upload a fresh set.
+    Route::get('/leads', [LeadController::class, 'index']);
+    Route::post('/leads', [LeadController::class, 'store']);
 });
