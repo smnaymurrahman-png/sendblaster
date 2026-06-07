@@ -1,10 +1,12 @@
 """
-The main app shell shown after login.
+The main app shell shown after login — light design (from tecms-user-app.jsx).
 
-A left sidebar lists the sections (Dashboard, Email SMTP, Email List,
-Email Body, Campaigns). The right side swaps to the chosen section. Right now
-only Email SMTP is built; the rest are clearly-labelled placeholders that will
-be filled in over the next steps.
+A labeled left sidebar (grouped: SETUP / SEND) with a gradient active pill,
+an access-code card and the user row at the bottom; a top bar with a
+breadcrumb and a "Synced" pill; and the content area on the right.
+
+Pages are converted to the light design one at a time; until then a page may
+still show the older dark styling inside this light frame.
 """
 
 from datetime import datetime
@@ -21,54 +23,27 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
-from send_dialog import SendDialog
-from worker import ApiWorker
-
+import theme
 from campaign_page import CampaignPage
 from dashboard_page import DashboardPage
 from email_body_page import EmailBodyPage
 from lead_page import EmailListPage
+from send_dialog import SendDialog
 from smtp_page import SmtpPage
+from worker import ApiWorker
 
-# Sidebar items: (label, builder). A builder that is None gets a placeholder.
-SECTIONS = [
-    ("Dashboard", "dashboard"),
-    ("Email SMTP", "smtp"),
-    ("Email List", "leads"),
-    ("Email Body", "body"),
-    ("Campaigns", "campaigns"),
+# Sidebar groups: (group title, [(kind, label, icon), ...]).
+NAV_GROUPS = [
+    ("", [("dashboard", "Dashboard", "▤")]),
+    ("SETUP", [
+        ("smtp", "Email SMTP", "✉"),
+        ("leads", "Email List", "≣"),
+        ("body", "Email Body", "✎"),
+    ]),
+    ("SEND", [
+        ("campaigns", "Campaigns", "◈"),
+    ]),
 ]
-
-# Simple monochrome glyphs for the sidebar (render consistently cross-platform).
-ICONS = {
-    "dashboard": "▦",
-    "smtp": "✉",
-    "leads": "☰",
-    "body": "✎",
-    "campaigns": "✈",
-}
-
-
-def _placeholder(name):
-    page = QWidget()
-    page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-    page.setObjectName("placeholder")
-    layout = QVBoxLayout(page)
-    layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    title = QLabel(name)
-    title.setObjectName("phTitle")
-    title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    soon = QLabel("Coming soon — we'll build this next.")
-    soon.setObjectName("phSoon")
-    soon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    layout.addWidget(title)
-    layout.addWidget(soon)
-    page.setStyleSheet(
-        "#placeholder { background: #0f172a; }"
-        "#phTitle { color: #e2e8f0; font-size: 22px; font-weight: 700; }"
-        "#phSoon { color: #94a3b8; font-size: 13px; }"
-    )
-    return page
 
 
 class AppWindow(QWidget):
@@ -79,158 +54,186 @@ class AppWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._token = token
         self._user = user or {}
+        self._titles = {}  # stack index -> section label (for breadcrumb)
         self._build_ui()
+        self.setStyleSheet(theme.SHELL_STYLE)
 
-        # Scheduling: every minute, look for due scheduled campaigns and run
-        # them live automatically (works while the app is open).
-        self._running = set()       # campaign numbers currently sending
-        self._sched_dialogs = []    # keep dialog refs alive
+        # Scheduling: every minute, run any due scheduled campaign live.
+        self._running = set()
+        self._sched_dialogs = []
         self._sched_worker = None
         self._sched_timer = QTimer(self)
         self._sched_timer.timeout.connect(self._check_due)
         self._sched_timer.start(60000)
-        QTimer.singleShot(5000, self._check_due)  # first check soon after login
+        QTimer.singleShot(5000, self._check_due)
 
     def _initials(self):
         name = (self._user.get("name") or "U").strip()
         parts = [p for p in name.split() if p]
-        if len(parts) >= 2:
-            return (parts[0][0] + parts[-1][0]).upper()
-        return (parts[0][:2] if parts else "U").upper()
+        return (parts[0][0] if parts else "U").upper()
 
     def _build_ui(self):
-        root = QVBoxLayout(self)
+        root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Top header (full width) ──────────────────────────────────────
-        header = QWidget()
-        header.setObjectName("header")
-        header.setFixedHeight(72)
-        h = QHBoxLayout(header)
-        h.setContentsMargins(20, 0, 22, 0)
+        root.addWidget(self._sidebar())
+        root.addWidget(self._right_side(), 1)
 
-        brandbox = QVBoxLayout()
-        brandbox.setSpacing(1)
+        # Land on the Dashboard.
+        self._nav_group.button(0).setChecked(True)
+        self.stack.setCurrentIndex(0)
+        self._crumb.setText(self._titles.get(0, "Dashboard"))
+
+    # ── Sidebar ─────────────────────────────────────────────────────────
+    def _sidebar(self):
+        side = QWidget()
+        side.setObjectName("sideNav")
+        side.setFixedWidth(234)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(14, 20, 14, 18)
+        sl.setSpacing(0)
+
+        # Logo + brand
+        logo_row = QHBoxLayout()
+        logo_row.setSpacing(11)
+        logo = QLabel("N")
+        logo.setObjectName("sideLogo")
+        logo.setFixedSize(38, 38)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         brand = QLabel("TECMS")
-        brand.setObjectName("headBrand")
-        tag = QLabel("CAMPAIGN MANAGER")
-        tag.setObjectName("headTag")
-        brandbox.addWidget(brand)
-        brandbox.addWidget(tag)
-
-        who = QLabel(f"{self._user.get('name', '')}\n{self._user.get('role', '')}")
-        who.setObjectName("headWho")
-        who.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        avatar = QLabel(self._initials())
-        avatar.setObjectName("avatar")
-        avatar.setFixedSize(42, 42)
-        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        h.addLayout(brandbox)
-        h.addStretch()
-        h.addWidget(who)
-        h.addSpacing(12)
-        h.addWidget(avatar)
-
-        # ── Collapsible sidebar ──────────────────────────────────────────
-        self.sidebar = QWidget()
-        self.sidebar.setObjectName("sidebar")
-        side = QVBoxLayout(self.sidebar)
-        side.setContentsMargins(10, 14, 10, 14)
-        side.setSpacing(4)
-
-        # Toggle between short (icons) and long (icons + labels).
-        self._toggle_btn = QPushButton("«")
-        self._toggle_btn.setObjectName("navToggle")
-        self._toggle_btn.setFixedHeight(40)
-        self._toggle_btn.setToolTip("Collapse / expand menu")
-        self._toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._toggle_btn.clicked.connect(self._toggle_sidebar)
-        side.addWidget(self._toggle_btn)
-        side.addSpacing(8)
+        brand.setObjectName("sideBrandName")
+        logo_row.addWidget(logo)
+        logo_row.addWidget(brand)
+        logo_row.addStretch()
+        sl.addLayout(logo_row)
+        sl.addSpacing(18)
 
         self.stack = QStackedWidget()
         self._nav_group = QButtonGroup(self)
         self._nav_group.setExclusive(True)
-        self._nav_buttons = []  # (button, icon, label)
 
-        for index, (label, kind) in enumerate(SECTIONS):
-            if kind == "dashboard":
-                page = DashboardPage(self._token)
-            elif kind == "smtp":
-                page = SmtpPage(self._token, self._user.get("email", ""))
-            elif kind == "leads":
-                page = EmailListPage(self._token)
-            elif kind == "body":
-                page = EmailBodyPage(self._token)
-            elif kind == "campaigns":
-                page = CampaignPage(self._token)
-            else:
-                page = _placeholder(label)
-            self.stack.addWidget(page)
+        index = 0
+        for group, items in NAV_GROUPS:
+            if group:
+                gl = QLabel(group)
+                gl.setObjectName("navGroup")
+                gl.setContentsMargins(10, 12, 0, 6)
+                sl.addWidget(gl)
+            for kind, label, icon in items:
+                self.stack.addWidget(self._make_page(kind, label))
+                btn = QPushButton(f"{icon}    {label}")
+                btn.setObjectName("navItem")
+                btn.setCheckable(True)
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.clicked.connect(lambda _=False, i=index: self._go(i))
+                self._nav_group.addButton(btn, index)
+                sl.addWidget(btn)
+                self._titles[index] = label
+                index += 1
 
-            btn = QPushButton()
-            btn.setObjectName("nav")
-            btn.setCheckable(True)
-            btn.setToolTip(label)
-            btn.setFixedHeight(46)
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(lambda _=False, i=index: self._go(i))
-            self._nav_group.addButton(btn, index)
-            self._nav_buttons.append((btn, ICONS.get(kind, "•"), label))
-            side.addWidget(btn)
+        sl.addStretch()
 
-        side.addStretch()
-        self._logout_btn = QPushButton()
-        self._logout_btn.setObjectName("logoutIcon")
-        self._logout_btn.setToolTip("Log out")
-        self._logout_btn.setFixedHeight(40)
-        self._logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._logout_btn.clicked.connect(self.logged_out.emit)
-        side.addWidget(self._logout_btn)
+        # Access-code card
+        ac = QWidget()
+        ac.setObjectName("acCard")
+        acl = QVBoxLayout(ac)
+        acl.setContentsMargins(13, 11, 13, 11)
+        acl.setSpacing(3)
+        ac_title = QLabel("⏱  Access code active")
+        ac_title.setObjectName("acTitle")
+        ac_sub = QLabel("Expires tonight")
+        ac_sub.setObjectName("acSub")
+        acl.addWidget(ac_title)
+        acl.addWidget(ac_sub)
+        sl.addWidget(ac)
+        sl.addSpacing(12)
 
-        # ── Assemble: header on top, [sidebar | content] below ───────────
-        body = QHBoxLayout()
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(0)
-        body.addWidget(self.sidebar)
-        body.addWidget(self.stack, 1)
+        # User row
+        user_row = QHBoxLayout()
+        user_row.setSpacing(10)
+        avatar = QLabel(self._initials())
+        avatar.setObjectName("userAvatar")
+        avatar.setFixedSize(34, 34)
+        avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ucol = QVBoxLayout()
+        ucol.setSpacing(0)
+        uname = QLabel(self._user.get("name", ""))
+        uname.setObjectName("userName")
+        urole = QLabel((self._user.get("role", "") or "").title())
+        urole.setObjectName("userRole")
+        ucol.addWidget(uname)
+        ucol.addWidget(urole)
+        logout = QPushButton("⤴")
+        logout.setObjectName("userLogout")
+        logout.setToolTip("Log out")
+        logout.setCursor(Qt.CursorShape.PointingHandCursor)
+        logout.clicked.connect(self.logged_out.emit)
+        user_row.addWidget(avatar)
+        user_row.addLayout(ucol, 1)
+        user_row.addWidget(logout)
+        sl.addLayout(user_row)
 
-        root.addWidget(header)
-        root.addLayout(body, 1)
+        return side
 
-        # Start on the Dashboard, with the sidebar expanded (long).
-        self._nav_group.button(0).setChecked(True)
-        self.stack.setCurrentIndex(0)
-        self._collapsed = False
-        self._apply_sidebar()
+    def _make_page(self, kind, label):
+        if kind == "dashboard":
+            return DashboardPage(self._token, self._user.get("name", ""))
+        if kind == "smtp":
+            return SmtpPage(self._token, self._user.get("email", ""))
+        if kind == "leads":
+            return EmailListPage(self._token)
+        if kind == "body":
+            return EmailBodyPage(self._token)
+        if kind == "campaigns":
+            return CampaignPage(self._token)
+        return QWidget()
 
-    def _toggle_sidebar(self):
-        self._collapsed = not self._collapsed
-        self._apply_sidebar()
+    # ── Right side: top bar + content ───────────────────────────────────
+    def _right_side(self):
+        right = QWidget()
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(0)
 
-    def _apply_sidebar(self):
-        collapsed = self._collapsed
-        self.sidebar.setFixedWidth(70 if collapsed else 212)
-        self._toggle_btn.setText("»" if collapsed else "«")
-        for btn, icon, label in self._nav_buttons:
-            btn.setText(icon if collapsed else f"{icon}    {label}")
-            btn.setProperty("collapsed", "true" if collapsed else "false")
-            btn.style().unpolish(btn)
-            btn.style().polish(btn)
-        self._logout_btn.setText("Out" if collapsed else "Log out")
+        top = QWidget()
+        top.setObjectName("topbar")
+        top.setFixedHeight(52)
+        tl = QHBoxLayout(top)
+        tl.setContentsMargins(24, 0, 24, 0)
+        crumb0 = QLabel("Workspace")
+        crumb0.setObjectName("crumbMuted")
+        sep = QLabel("/")
+        sep.setObjectName("crumbMuted")
+        self._crumb = QLabel("Dashboard")
+        self._crumb.setObjectName("crumbCur")
+        tl.addWidget(crumb0)
+        tl.addSpacing(7)
+        tl.addWidget(sep)
+        tl.addSpacing(7)
+        tl.addWidget(self._crumb)
+        tl.addStretch()
+        bell = QLabel("🔔")
+        bell.setObjectName("bell")
+        sync = QLabel("●  Synced")
+        sync.setObjectName("syncPill")
+        tl.addWidget(bell)
+        tl.addSpacing(14)
+        tl.addWidget(sync)
+
+        rl.addWidget(top)
+        rl.addWidget(self.stack, 1)
+        return right
 
     def _go(self, index):
-        """Switch to a section AND reload its data, so it's never stale."""
         self.stack.setCurrentIndex(index)
+        self._crumb.setText(self._titles.get(index, ""))
         page = self.stack.widget(index)
         if hasattr(page, "refresh"):
             page.refresh()
 
     # ── Scheduled-send auto-runner ──────────────────────────────────────
     def _check_due(self):
-        """Ask the server for campaigns and run any that are scheduled + due."""
         self._sched_worker = ApiWorker(api_client.get_campaigns, self._token)
         self._sched_worker.done.connect(self._on_campaigns_for_schedule)
         self._sched_worker.start()
@@ -257,11 +260,10 @@ class AppWindow(QWidget):
         dialog = SendDialog(self, self._token, campaign, test_mode=False)
         dialog.finished.connect(lambda _=0, n=number: self._scheduled_done(n))
         self._sched_dialogs.append(dialog)
-        dialog.show()  # non-modal, so other scheduled sends can still fire
+        dialog.show()
 
     def _scheduled_done(self, number):
         self._running.discard(number)
-        # Refresh whatever section is open so counts/status update.
         page = self.stack.currentWidget()
         if hasattr(page, "refresh"):
             page.refresh()

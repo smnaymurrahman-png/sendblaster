@@ -254,3 +254,69 @@ QLabel {{ background: transparent; color: {L_INK}; font-family: {L_UI}; }}
 #statNum {{ color: #ffffff; font-family: {L_DISPLAY}; font-size: 28px; font-weight: 700; }}
 #statLabel {{ color: rgba(255,255,255,0.85); font-size: 12px; font-family: {L_UI}; }}
 """
+
+
+# Extra light tokens
+L_GREEN = "#0ea05a"
+L_GREEN_SOFT = "#e4f7ed"
+L_AMBER = "#e08600"
+L_AMBER_SOFT = "#fdf2df"
+L_RED = "#e0413c"
+L_GRAD_SOFT = "qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #f0f6ff, stop:1 #e7eeff)"
+
+
+# The logged-in app frame (light sidebar + top bar). Applied to AppWindow.
+SHELL_STYLE = f"""
+#sideNav {{ background: #ffffff; border-right: 1px solid {L_BORDER}; }}
+#sideLogo {{ background: {L_GRAD}; color: #fff; font-family: {L_DISPLAY};
+            font-weight: 700; font-size: 19px; border-radius: 12px; }}
+#sideBrandName {{ font-family: {L_DISPLAY}; font-weight: 700; font-size: 18px;
+                 color: {L_INK}; background: transparent; }}
+#navGroup {{ color: {L_INK3}; font-size: 10px; font-weight: 700; letter-spacing: 1px;
+            background: transparent; }}
+#navItem {{ text-align: left; background: transparent; color: {L_INK2}; border: 0;
+           border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; }}
+#navItem:hover {{ background: {L_SURFACE2}; color: {L_INK}; }}
+#navItem:checked {{ background: {L_GRAD}; color: #ffffff; }}
+#acCard {{ background: {L_GRAD_SOFT}; border: 1px solid {L_BORDER}; border-radius: 13px; }}
+#acTitle {{ color: {L_AMBER}; font-size: 11px; font-weight: 700; background: transparent; }}
+#acSub {{ color: {L_INK3}; font-size: 11px; font-family: {L_MONO}; background: transparent; }}
+#userAvatar {{ background: {L_GRAD}; color: #fff; font-family: {L_DISPLAY};
+              font-weight: 700; font-size: 13px; border-radius: 17px; }}
+#userName {{ color: {L_INK}; font-size: 13px; font-weight: 600; background: transparent; }}
+#userRole {{ color: {L_INK3}; font-size: 11px; background: transparent; }}
+#userLogout {{ background: transparent; color: {L_INK3}; border: 0; font-size: 15px; }}
+#userLogout:hover {{ color: {L_BRAND}; }}
+#topbar {{ background: #ffffff; border-bottom: 1px solid {L_BORDER}; }}
+#crumbMuted {{ color: {L_INK3}; font-size: 13px; background: transparent; }}
+#crumbCur {{ color: {L_INK}; font-size: 13px; font-weight: 600; background: transparent; }}
+#bell {{ color: {L_INK2}; font-size: 15px; background: transparent; border: 0; }}
+#syncPill {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; border-radius: 999px;
+            padding: 4px 11px; font-size: 11px; font-weight: 600; }}
+"""
+
+
+# Dashboard page (light).
+DASH_STYLE = f"""
+#dashPage {{ background: qradialgradient(cx:0.15, cy:0, radius:1.3, fx:0.15, fy:0,
+            stop:0 #dce8ff, stop:0.5 {L_CANVAS}); }}
+QWidget {{ background: transparent; }}
+QLabel {{ background: transparent; color: {L_INK}; font-family: {L_UI}; }}
+#pageTitle {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_INK}; }}
+#pageSub {{ color: {L_INK2}; font-size: 13px; }}
+#wkBtn {{ background: #ffffff; color: {L_INK2}; border: 1px solid {L_BORDER};
+         border-radius: 11px; padding: 9px 15px; font-size: 13px; font-weight: 600; }}
+#wkBtn:hover {{ background: {L_SURFACE2}; border-color: {L_BORDER_STRONG}; }}
+#statCard, #panel {{ background: #ffffff; border: 1px solid {L_BORDER}; border-radius: 16px; }}
+#statIcon {{ background: {L_GRAD_SOFT}; border: 1px solid {L_BORDER}; border-radius: 12px;
+            font-size: 18px; }}
+#statLabel2 {{ color: {L_INK3}; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }}
+#statValue2 {{ font-family: {L_DISPLAY}; font-size: 28px; font-weight: 700; color: {L_INK}; }}
+#panelTitle {{ font-family: {L_DISPLAY}; font-size: 16px; font-weight: 700; color: {L_INK}; }}
+#pill7 {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; border-radius: 999px;
+         padding: 4px 11px; font-size: 11px; font-weight: 600; }}
+#bar {{ background: {L_GRAD}; border-radius: 6px; }}
+#barDay {{ color: {L_INK3}; font-size: 11px; }}
+#lsLabel {{ color: {L_INK2}; font-size: 13px; }}
+QProgressBar {{ background: {L_INSET}; border: 0; border-radius: 999px; height: 6px; }}
+"""
