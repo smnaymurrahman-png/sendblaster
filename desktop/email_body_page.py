@@ -1,306 +1,571 @@
 """
-Email Body page — write the message that campaigns send.
+Email Body page — light design (from tecms-user-app.jsx).
 
-Features:
-  • Subject line
-  • A simple formatting toolbar (bold / italic / underline / bullets)
-  • HTML (rich) or Plain text mode
-  • One-click personalization fields: {full_name}, {email}, {address},
-    {gender}, {phone} — filled per person at send time
-  • Load a template from an HTML or TXT file
-  • Attach a PDF
-  • Unsubscribe line (required) appended to every email
-  • Preview: see the message with a sample person's details filled in
+Template name + subject bar; an editor with HTML (Design / Code) and TEXT
+modes and a Gmail-style toolbar; a live preview "envelope"; template + PDF
+upload zones; and options (unsubscribe + merge-field chips).
 """
 
 import os
 
-from PySide6.QtGui import QFont, QTextCharFormat, QTextListFormat
+from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextListFormat
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
+    QColorDialog,
     QComboBox,
-    QDialog,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QStackedWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
 import api_client
+import theme
+from sending_engine import UNSUBSCRIBE_TEXT, personalize
 from worker import ApiWorker
 
-# Personalization fields shown as one-click buttons.
-MERGE_FIELDS = [
-    ("Full name", "{full_name}"),
-    ("Email", "{email}"),
-    ("Address", "{address}"),
-    ("Gender", "{gender}"),
-    ("Phone", "{phone}"),
-]
-
-# Example values used only for the Preview.
+MERGE_FIELDS = ["{full_name}", "{email}", "{address}", "{gender}", "{phone}"]
 SAMPLE = {
-    "{full_name}": "Rahim Uddin",
-    "{email}": "rahim@example.com",
-    "{address}": "House 12, Road 5, Dhaka",
-    "{gender}": "Male",
-    "{phone}": "01710000001",
+    "full_name": "Aminul Islam", "email": "aminul@example.com",
+    "address": "Mirpur, Dhaka", "gender": "Male", "phone": "017xxxxxxxx",
 }
-
-UNSUBSCRIBE_TEXT = "You may unsubscribe to stop receiving our emails."
-
-
-def fill_sample(text):
-    """Replace merge fields with example values (for the preview)."""
-    for token, value in SAMPLE.items():
-        text = text.replace(token, value)
-    return text
+SIZES = {"Small": 10, "Normal": 13, "Large": 18, "Huge": 26}
 
 
 class EmailBodyPage(QWidget):
     def __init__(self, token):
         super().__init__()
+        self.setObjectName("lightPage")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._token = token
         self._worker = None
-        self._new_pdf_path = None   # a freshly chosen PDF to upload
-        self._remove_pdf = False    # detach the existing PDF on save
+        self._fmt = "html"          # html | text
+        self._view = "design"       # design | code (html only)
+        self._new_pdf = None
+        self._remove_pdf = False
         self._build_ui()
+        self.setStyleSheet(theme.BODY_STYLE)
         self.refresh()
 
+    # ── Build ───────────────────────────────────────────────────────────
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(8)
+        layout.setContentsMargins(28, 22, 28, 22)
+        layout.setSpacing(14)
 
+        # Header
+        head = QHBoxLayout()
+        hcol = QVBoxLayout()
+        hcol.setSpacing(4)
         title = QLabel("Email Body")
-        title.setObjectName("h1")
-        subtitle = QLabel(
-            "Write the message your campaigns send. Use the personalize "
-            "buttons to drop in each person's details."
-        )
-        subtitle.setObjectName("sub")
-        subtitle.setWordWrap(True)
-
-        # Subject.
-        self.subject = QLineEdit()
-        self.subject.setPlaceholderText("Subject line")
-
-        # Format + formatting toolbar.
-        bar = QHBoxLayout()
-        self.format_box = QComboBox()
-        self.format_box.addItem("HTML (rich text)", "html")
-        self.format_box.addItem("Plain text", "text")
-        self.format_box.currentIndexChanged.connect(self._format_changed)
-
-        self.bold_btn = self._tool("B", self._toggle_bold, bold=True)
-        self.italic_btn = self._tool("i", self._toggle_italic, italic=True)
-        self.underline_btn = self._tool("U", self._toggle_underline, underline=True)
-        self.bullet_btn = self._tool("• List", self._bullet)
-
-        bar.addWidget(self.format_box)
-        bar.addSpacing(10)
-        bar.addWidget(self.bold_btn)
-        bar.addWidget(self.italic_btn)
-        bar.addWidget(self.underline_btn)
-        bar.addWidget(self.bullet_btn)
-        bar.addStretch()
-
-        # Merge-field buttons.
-        fields_row = QHBoxLayout()
-        fields_row.addWidget(QLabel("Personalize:"))
-        for label, token in MERGE_FIELDS:
-            btn = QPushButton(label)
-            btn.setObjectName("chip")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(lambda _=False, t=token: self._insert_field(t))
-            fields_row.addWidget(btn)
-        fields_row.addStretch()
-
-        # The editor.
-        self.editor = QTextEdit()
-        self.editor.setPlaceholderText("Write your email here…")
-
-        # File row: template + PDF.
-        files_row = QHBoxLayout()
-        self.template_btn = QPushButton("Load template (HTML/TXT)")
-        self.template_btn.setObjectName("ghost")
-        self.template_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.template_btn.clicked.connect(self._load_template)
-
-        self.pdf_btn = QPushButton("Attach PDF")
-        self.pdf_btn.setObjectName("ghost")
-        self.pdf_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.pdf_btn.clicked.connect(self._attach_pdf)
-
-        self.pdf_label = QLabel("No PDF attached")
-        self.pdf_label.setObjectName("hint")
-
-        self.pdf_remove = QPushButton("Remove")
-        self.pdf_remove.setObjectName("link")
-        self.pdf_remove.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.pdf_remove.clicked.connect(self._detach_pdf)
-        self.pdf_remove.hide()
-
-        files_row.addWidget(self.template_btn)
-        files_row.addWidget(self.pdf_btn)
-        files_row.addWidget(self.pdf_label)
-        files_row.addWidget(self.pdf_remove)
-        files_row.addStretch()
-
-        # Unsubscribe.
-        self.unsub = QCheckBox(f"Add unsubscribe line:  \"{UNSUBSCRIBE_TEXT}\"")
-        self.unsub.setChecked(True)
-
-        # Actions.
-        actions = QHBoxLayout()
-        self.save_btn = QPushButton("Save")
-        self.save_btn.setObjectName("primary")
-        self.save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.save_btn.clicked.connect(self._save)
-
-        self.preview_btn = QPushButton("Preview (sample)")
+        title.setObjectName("pageTitle")
+        sub = QLabel("Compose once. The system personalizes it for every recipient.")
+        sub.setObjectName("pageSub")
+        hcol.addWidget(title)
+        hcol.addWidget(sub)
+        head.addLayout(hcol, 1)
+        self.preview_btn = QPushButton("👁 Preview")
         self.preview_btn.setObjectName("ghost")
-        self.preview_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.preview_btn.clicked.connect(self._preview)
+        self.preview_btn.clicked.connect(self._update_preview)
+        self.save_btn = QPushButton("💾 Save")
+        self.save_btn.setObjectName("primary")
+        self.save_btn.clicked.connect(self._save)
+        for b in (self.preview_btn, self.save_btn):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            head.addWidget(b, alignment=Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(head)
+
+        # Template name + subject bar
+        bar = QFrame()
+        bar.setObjectName("panel")
+        bl = QHBoxLayout(bar)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        # left: template name
+        lcol = QVBoxLayout()
+        lcol.setContentsMargins(18, 14, 18, 14)
+        lcol.setSpacing(7)
+        tnl = QLabel("TEMPLATE NAME")
+        tnl.setObjectName("statLabel2")
+        self.template_name = QLineEdit()
+        self.template_name.setPlaceholderText("e.g. Spring Offer 2026")
+        lcol.addWidget(tnl)
+        lcol.addWidget(self.template_name)
+        sep = QFrame()
+        sep.setObjectName("sepV")
+        sep.setFixedWidth(1)
+        # right: subject
+        rcol = QVBoxLayout()
+        rcol.setContentsMargins(18, 14, 18, 14)
+        rcol.setSpacing(7)
+        srow = QHBoxLayout()
+        sjl = QLabel("SUBJECT")
+        sjl.setObjectName("statLabel2")
+        pick = QPushButton("＋ Pick saved subject")
+        pick.setObjectName("pickLink")
+        pick.setCursor(Qt.CursorShape.PointingHandCursor)
+        srow.addWidget(sjl)
+        srow.addStretch()
+        srow.addWidget(pick)
+        self.subject = QLineEdit()
+        self.subject.setPlaceholderText("A special message for you, {full_name}")
+        self.subject.textChanged.connect(self._update_preview)
+        rcol.addLayout(srow)
+        rcol.addWidget(self.subject)
+        bl.addLayout(lcol, 2)
+        bl.addWidget(sep)
+        bl.addLayout(rcol, 3)
+        layout.addWidget(bar)
+
+        # Editor + preview
+        cols = QHBoxLayout()
+        cols.setSpacing(14)
+        cols.addWidget(self._editor_panel(), 1)
+        cols.addWidget(self._preview_panel(), 1)
+        layout.addLayout(cols, 1)
+
+        # Bottom: drop zones + options
+        bottom = QHBoxLayout()
+        bottom.setSpacing(14)
+        self.tpl_zone = self._dropzone("Upload Email Template", "❏",
+                                       "Click to browse an HTML or TXT file", ".html .txt",
+                                       self._load_template)
+        self.pdf_zone = self._dropzone("Attach PDF", "📎",
+                                       "Click to browse a PDF to attach", ".pdf",
+                                       self._attach_pdf)
+        bottom.addWidget(self.tpl_zone, 1)
+        bottom.addWidget(self.pdf_zone, 1)
+        bottom.addWidget(self._options_panel(), 1)
+        layout.addLayout(bottom)
 
         self.message = QLabel("")
-        self.message.setObjectName("message")
+        self.message.setObjectName("msg")
         self.message.hide()
+        layout.addWidget(self.message)
 
-        actions.addWidget(self.save_btn)
-        actions.addWidget(self.preview_btn)
-        actions.addWidget(self.message, 1)
-        actions.addStretch()
+        self._apply_mode()
 
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-        layout.addSpacing(4)
-        layout.addWidget(QLabel("Subject"))
-        layout.addWidget(self.subject)
-        layout.addSpacing(4)
-        layout.addLayout(bar)
-        layout.addLayout(fields_row)
-        layout.addWidget(self.editor, 1)
-        layout.addLayout(files_row)
-        layout.addWidget(self.unsub)
-        layout.addSpacing(4)
-        layout.addLayout(actions)
+    def _editor_panel(self):
+        panel = QFrame()
+        panel.setObjectName("panel")
+        v = QVBoxLayout(panel)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
 
-        # styling comes from the shared global theme (see theme.py)
+        head = QHBoxLayout()
+        head.setContentsMargins(16, 13, 16, 12)
+        t = QLabel("Editor")
+        t.setObjectName("editorTitle")
+        head.addWidget(t)
+        head.addStretch()
+        # Design/Code segmented (html only)
+        self.view_seg = self._segmented(
+            [("design", "✎ Design"), ("code", "</> Code")], self._set_view)
+        head.addWidget(self.view_seg)
+        head.addSpacing(8)
+        # HTML/TEXT segmented
+        self.fmt_seg = self._segmented(
+            [("html", "HTML"), ("text", "TEXT")], self._set_fmt)
+        head.addWidget(self.fmt_seg)
+        v.addLayout(head)
+        v.addWidget(self._hline())
+
+        # Toolbar (design only)
+        self.toolbar = self._toolbar()
+        v.addWidget(self.toolbar)
+
+        # Mode note (code/text)
+        self.mode_note = QLabel("")
+        self.mode_note.setObjectName("modeNote")
+        self.mode_note.setWordWrap(True)
+        v.addWidget(self.mode_note)
+
+        # Surfaces: rich editor + raw code
+        self.editor = QTextEdit()
+        self.editor.setObjectName("editorSurface")
+        self.editor.setPlaceholderText("Write your email here…")
+        self.editor.textChanged.connect(self._update_preview)
+        self.code = QTextEdit()
+        self.code.setObjectName("codeArea")
+        self.code.setPlaceholderText("<div>Your raw HTML…</div>")
+        self.surface = QStackedWidget()
+        self.surface.addWidget(self.editor)  # 0
+        self.surface.addWidget(self.code)     # 1
+        v.addWidget(self.surface, 1)
+        return panel
+
+    def _preview_panel(self):
+        panel = QFrame()
+        panel.setObjectName("previewPanel")
+        v = QVBoxLayout(panel)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        head = QHBoxLayout()
+        head.setContentsMargins(16, 13, 16, 12)
+        t = QLabel("Live Preview")
+        t.setObjectName("previewTitle")
+        pill = QLabel("Showing: Aminul Islam")
+        pill.setObjectName("pillBrand")
+        head.addWidget(t)
+        head.addStretch()
+        head.addWidget(pill)
+        v.addLayout(head)
+        v.addWidget(self._hline())
+
+        wrap = QVBoxLayout()
+        wrap.setContentsMargins(18, 18, 18, 18)
+        env = QFrame()
+        env.setObjectName("envelope")
+        ev = QVBoxLayout(env)
+        ev.setContentsMargins(0, 0, 0, 0)
+        ev.setSpacing(0)
+        ehead = QVBoxLayout()
+        ehead.setContentsMargins(16, 12, 16, 12)
+        ehead.setSpacing(3)
+        self.env_subject = QLabel("—")
+        self.env_subject.setObjectName("envSubject")
+        self.env_subject.setWordWrap(True)
+        self.env_meta = QLabel("to aminul@example.com · from your sender")
+        self.env_meta.setObjectName("envMeta")
+        ehead.addWidget(self.env_subject)
+        ehead.addWidget(self.env_meta)
+        ev.addLayout(ehead)
+        ev.addWidget(self._hline())
+        self.env_body = QTextEdit()
+        self.env_body.setObjectName("envBody")
+        self.env_body.setReadOnly(True)
+        ev.addWidget(self.env_body, 1)
+        wrap.addWidget(env, 1)
+        v.addLayout(wrap, 1)
+        return panel
+
+    def _options_panel(self):
+        panel = QFrame()
+        panel.setObjectName("panel")
+        v = QVBoxLayout(panel)
+        v.setContentsMargins(18, 16, 18, 16)
+        v.setSpacing(8)
+        t = QLabel("Options")
+        t.setObjectName("optTitle")
+        v.addWidget(t)
+        self.unsub = QCheckBox("Add unsubscribe link")
+        self.unsub.setChecked(True)
+        self.unsub.stateChanged.connect(self._update_preview)
+        v.addWidget(self.unsub)
+        note = QLabel("Required by law — adds a one-click opt-out to the footer.")
+        note.setObjectName("dzSub")
+        note.setWordWrap(True)
+        v.addWidget(note)
+        v.addSpacing(6)
+        ml = QLabel("MERGE VARIABLES")
+        ml.setObjectName("statLabel2")
+        v.addWidget(ml)
+        chips = QHBoxLayout()
+        chips.setSpacing(6)
+        for tok in MERGE_FIELDS:
+            chip = QPushButton(tok)
+            chip.setObjectName("mergeChip")
+            chip.setCursor(Qt.CursorShape.PointingHandCursor)
+            chip.clicked.connect(lambda _=False, t=tok: self._insert(t))
+            chips.addWidget(chip)
+        chips.addStretch()
+        v.addLayout(chips)
+        v.addStretch()
+        return panel
+
+    # ── Small builders ──────────────────────────────────────────────────
+    def _hline(self):
+        line = QFrame()
+        line.setObjectName("sepV")
+        line.setFixedHeight(1)
+        return line
+
+    def _segmented(self, items, on_change):
+        wrap = QFrame()
+        wrap.setObjectName("segWrap")
+        lay = QHBoxLayout(wrap)
+        lay.setContentsMargins(3, 3, 3, 3)
+        lay.setSpacing(3)
+        group = QButtonGroup(wrap)
+        group.setExclusive(True)
+        for i, (key, label) in enumerate(items):
+            b = QPushButton(label)
+            b.setObjectName("segBtn")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            if i == 0:
+                b.setChecked(True)
+            b.clicked.connect(lambda _=False, k=key: on_change(k))
+            group.addButton(b)
+            lay.addWidget(b)
+        return wrap
+
+    def _toolbar(self):
+        tb = QFrame()
+        tb.setObjectName("toolBar")
+        outer = QVBoxLayout(tb)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        row1 = QHBoxLayout()
+        row1.setContentsMargins(12, 8, 12, 6)
+        row1.setSpacing(6)
+        self.font_sel = QComboBox()
+        self.font_sel.setObjectName("toolSel")
+        self.font_sel.addItems(["Sans Serif", "Serif", "Monospace"])
+        self.font_sel.currentTextChanged.connect(self._set_font)
+        self.font_sel.setFixedWidth(120)
+        self.size_sel = QComboBox()
+        self.size_sel.setObjectName("toolSel")
+        self.size_sel.addItems(list(SIZES.keys()))
+        self.size_sel.setCurrentText("Normal")
+        self.size_sel.currentTextChanged.connect(self._set_size)
+        self.size_sel.setFixedWidth(90)
+        row1.addWidget(self.font_sel)
+        row1.addWidget(self.size_sel)
+        row1.addWidget(self._tool("A", self._color, "Text color"))
+        row1.addStretch()
+        outer.addLayout(row1)
+
+        row2 = QHBoxLayout()
+        row2.setContentsMargins(12, 4, 12, 8)
+        row2.setSpacing(3)
+        row2.addWidget(self._tool("B", self._bold, "Bold", bold=True))
+        row2.addWidget(self._tool("I", self._italic, "Italic", italic=True))
+        row2.addWidget(self._tool("U", self._underline, "Underline", underline=True))
+        row2.addWidget(self._tool("S", self._strike, "Strikethrough"))
+        row2.addWidget(self._vsep())
+        row2.addWidget(self._tool("⯇", lambda: self._align(Qt.AlignmentFlag.AlignLeft), "Align left"))
+        row2.addWidget(self._tool("≡", lambda: self._align(Qt.AlignmentFlag.AlignCenter), "Align center"))
+        row2.addWidget(self._tool("⯈", lambda: self._align(Qt.AlignmentFlag.AlignRight), "Align right"))
+        row2.addWidget(self._vsep())
+        row2.addWidget(self._tool("•", self._bullets, "Bulleted list"))
+        row2.addWidget(self._tool("1.", self._numbers, "Numbered list"))
+        row2.addWidget(self._vsep())
+        row2.addWidget(self._tool("⌫", self._clear, "Clear formatting"))
+        row2.addStretch()
+        outer.addLayout(row2)
+        outer.addWidget(self._hline())
+        return tb
+
+    def _tool(self, text, slot, tip, bold=False, italic=False, underline=False):
+        b = QPushButton(text)
+        b.setObjectName("toolBtn")
+        b.setToolTip(tip)
+        b.setFixedSize(30, 28)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        f = b.font()
+        f.setBold(bold)
+        f.setItalic(italic)
+        f.setUnderline(underline)
+        b.setFont(f)
+        b.clicked.connect(slot)
+        return b
+
+    def _vsep(self):
+        s = QFrame()
+        s.setObjectName("sepV")
+        s.setFixedSize(1, 20)
+        return s
+
+    # ── Mode switching ──────────────────────────────────────────────────
+    def _set_fmt(self, fmt):
+        self._fmt = fmt
+        if fmt == "html" and self._view == "code":
+            pass
+        self._apply_mode()
+
+    def _set_view(self, view):
+        # leaving code -> push raw HTML back into the rich editor
+        if self._view == "code" and view == "design":
+            self.editor.setHtml(self.code.toPlainText())
+        # entering code -> show current HTML source
+        if view == "code":
+            self.code.setPlainText(self.editor.toHtml())
+        self._view = view
+        self._apply_mode()
+
+    def _apply_mode(self):
+        html = self._fmt == "html"
+        self.view_seg.setVisible(html)
+        design = html and self._view == "design"
+        self.toolbar.setVisible(design)
+        if design:
+            self.mode_note.hide()
+            self.surface.setCurrentWidget(self.editor)
+        elif html and self._view == "code":
+            self.mode_note.setText("Raw HTML — paste or write your own code. "
+                                   "Merge fields like {full_name} still work.")
+            self.mode_note.show()
+            self.surface.setCurrentWidget(self.code)
+        else:  # TEXT
+            self.mode_note.setText("Plain-text mode — no formatting. Only text and "
+                                   "merge fields are sent.")
+            self.mode_note.show()
+            self.surface.setCurrentWidget(self.editor)
+        self._update_preview()
 
     # ── Formatting ──────────────────────────────────────────────────────
-    def _tool(self, text, slot, bold=False, italic=False, underline=False):
-        btn = QPushButton(text)
-        btn.setObjectName("fmt")
-        btn.setFixedWidth(56 if "List" in text else 34)
-        btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        font = btn.font()
-        font.setBold(bold)
-        font.setItalic(italic)
-        font.setUnderline(underline)
-        btn.setFont(font)
-        btn.clicked.connect(slot)
-        return btn
-
     def _merge(self, fmt):
-        cursor = self.editor.textCursor()
-        cursor.mergeCharFormat(fmt)
+        cur = self.editor.textCursor()
+        cur.mergeCharFormat(fmt)
         self.editor.mergeCurrentCharFormat(fmt)
         self.editor.setFocus()
 
-    def _toggle_bold(self):
-        fmt = QTextCharFormat()
-        is_bold = self.editor.fontWeight() > QFont.Weight.Normal
-        fmt.setFontWeight(QFont.Weight.Normal if is_bold else QFont.Weight.Bold)
-        self._merge(fmt)
+    def _bold(self):
+        f = QTextCharFormat()
+        f.setFontWeight(QFont.Weight.Normal if self.editor.fontWeight() > QFont.Weight.Normal
+                        else QFont.Weight.Bold)
+        self._merge(f)
 
-    def _toggle_italic(self):
-        fmt = QTextCharFormat()
-        fmt.setFontItalic(not self.editor.fontItalic())
-        self._merge(fmt)
+    def _italic(self):
+        f = QTextCharFormat()
+        f.setFontItalic(not self.editor.fontItalic())
+        self._merge(f)
 
-    def _toggle_underline(self):
-        fmt = QTextCharFormat()
-        fmt.setFontUnderline(not self.editor.fontUnderline())
-        self._merge(fmt)
+    def _underline(self):
+        f = QTextCharFormat()
+        f.setFontUnderline(not self.editor.fontUnderline())
+        self._merge(f)
 
-    def _bullet(self):
+    def _strike(self):
+        f = QTextCharFormat()
+        f.setFontStrikeOut(not self.editor.currentCharFormat().fontStrikeOut())
+        self._merge(f)
+
+    def _align(self, alignment):
+        self.editor.setAlignment(alignment)
+        self.editor.setFocus()
+
+    def _bullets(self):
         self.editor.textCursor().createList(QTextListFormat.Style.ListDisc)
         self.editor.setFocus()
 
-    def _format_changed(self):
-        rich = self.format_box.currentData() == "html"
-        for btn in (self.bold_btn, self.italic_btn, self.underline_btn, self.bullet_btn):
-            btn.setEnabled(rich)
-
-    # ── Merge fields ────────────────────────────────────────────────────
-    def _insert_field(self, token):
-        self.editor.textCursor().insertText(token)
+    def _numbers(self):
+        self.editor.textCursor().createList(QTextListFormat.Style.ListDecimal)
         self.editor.setFocus()
 
+    def _clear(self):
+        cur = self.editor.textCursor()
+        cur.setCharFormat(QTextCharFormat())
+        self.editor.setFocus()
+
+    def _set_font(self, name):
+        family = {"Sans Serif": "Helvetica", "Serif": "Georgia", "Monospace": "Menlo"}.get(name, name)
+        f = QTextCharFormat()
+        f.setFontFamilies([family])
+        self._merge(f)
+
+    def _set_size(self, name):
+        f = QTextCharFormat()
+        f.setFontPointSize(SIZES.get(name, 13))
+        self._merge(f)
+
+    def _color(self):
+        col = QColorDialog.getColor(QColor(theme.L_INK), self, "Text color")
+        if col.isValid():
+            f = QTextCharFormat()
+            f.setForeground(col)
+            self._merge(f)
+
+    def _insert(self, token):
+        target = self.code if (self._fmt == "html" and self._view == "code") else self.editor
+        target.textCursor().insertText(token)
+        target.setFocus()
+
     # ── Template + PDF ──────────────────────────────────────────────────
+    def _dropzone(self, title, icon, hint, accept, on_click):
+        zone = QFrame()
+        zone.setObjectName("dropzone")
+        v = QVBoxLayout(zone)
+        v.setContentsMargins(18, 16, 18, 18)
+        v.setSpacing(10)
+        t = QLabel(title)
+        t.setObjectName("dzTitle")
+        v.addWidget(t)
+        inner = QFrame()
+        inner.setObjectName("dzInner")
+        iv = QVBoxLayout(inner)
+        iv.setContentsMargins(14, 18, 14, 18)
+        iv.setSpacing(4)
+        ic = QLabel(icon)
+        ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ic.setStyleSheet("font-size: 26px;")
+        h = QLabel(hint)
+        h.setObjectName("dzHint")
+        h.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        s = QLabel(accept)
+        s.setObjectName("dzSub")
+        s.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        filelab = QLabel("")
+        filelab.setObjectName("dzFile")
+        filelab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        filelab.hide()
+        iv.addWidget(ic)
+        iv.addWidget(h)
+        iv.addWidget(s)
+        iv.addWidget(filelab, alignment=Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(inner)
+        zone.mousePressEvent = lambda _e: on_click()
+        zone.setCursor(Qt.CursorShape.PointingHandCursor)
+        zone._file_label = filelab
+        return zone
+
     def _load_template(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Choose a template", "", "Templates (*.html *.htm *.txt);;All files (*)"
-        )
+            self, "Choose a template", "", "Templates (*.html *.htm *.txt);;All files (*)")
         if not path:
             return
-        with open(path, encoding="utf-8", errors="replace") as handle:
-            content = handle.read()
+        with open(path, encoding="utf-8", errors="replace") as f:
+            content = f.read()
         if path.lower().endswith(".txt"):
-            self.format_box.setCurrentIndex(1)  # plain text
+            self.fmt_seg.findChildren(QPushButton)[1].setChecked(True)
+            self._set_fmt("text")
             self.editor.setPlainText(content)
         else:
-            self.format_box.setCurrentIndex(0)  # html
             self.editor.setHtml(content)
-        self._show_message(f"Loaded template: {os.path.basename(path)}", ok=True)
+        self.tpl_zone._file_label.setText("✓ " + os.path.basename(path))
+        self.tpl_zone._file_label.show()
 
     def _attach_pdf(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Choose a PDF", "", "PDF files (*.pdf)"
-        )
+        path, _ = QFileDialog.getOpenFileName(self, "Choose a PDF", "", "PDF files (*.pdf)")
         if not path:
             return
-        self._new_pdf_path = path
+        self._new_pdf = path
         self._remove_pdf = False
-        self.pdf_label.setText("Attached: " + os.path.basename(path))
-        self.pdf_remove.show()
+        self.pdf_zone._file_label.setText("✓ " + os.path.basename(path))
+        self.pdf_zone._file_label.show()
 
-    def _detach_pdf(self):
-        self._new_pdf_path = None
-        self._remove_pdf = True
-        self.pdf_label.setText("No PDF attached")
-        self.pdf_remove.hide()
-
-    # ── Preview ─────────────────────────────────────────────────────────
-    def _preview(self):
-        is_html = self.format_box.currentData() == "html"
-        body = self.editor.toHtml() if is_html else self.editor.toPlainText()
-        body = fill_sample(body)
-
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Preview — for Rahim Uddin")
-        dialog.resize(560, 480)
-        v = QVBoxLayout(dialog)
-        subj = QLabel("Subject: " + fill_sample(self.subject.text()))
-        subj.setStyleSheet("font-weight:700; padding:6px;")
-        view = QTextEdit()
-        view.setReadOnly(True)
-        if is_html:
-            extra = f"<hr><p style='color:#666'>{UNSUBSCRIBE_TEXT}</p>" if self.unsub.isChecked() else ""
-            view.setHtml(body + extra)
+    # ── Live preview ────────────────────────────────────────────────────
+    def _update_preview(self):
+        if not hasattr(self, "env_body"):
+            return
+        is_html = self._fmt == "html"
+        if is_html and self._view == "code":
+            body = self.code.toPlainText()
+        elif is_html:
+            body = self.editor.toHtml()
         else:
-            extra = "\n\n----\n" + UNSUBSCRIBE_TEXT if self.unsub.isChecked() else ""
-            view.setPlainText(body + extra)
-        v.addWidget(subj)
-        v.addWidget(view)
-        dialog.exec()
+            body = self.editor.toPlainText()
+        subject = personalize(self.subject.text() or "(no subject)", SAMPLE)
+        body = personalize(body, SAMPLE)
+        if self.unsub.isChecked():
+            body += (f"<hr><p style='color:#888;font-size:12px;'>You may "
+                     f"<a href='#'>unsubscribe</a> to stop receiving our emails.</p>"
+                     if is_html else "\n\n----\n" + UNSUBSCRIBE_TEXT)
+        self.env_subject.setText(subject)
+        if is_html:
+            self.env_body.setHtml(body)
+        else:
+            self.env_body.setPlainText(body)
 
     # ── Load / Save ─────────────────────────────────────────────────────
     def refresh(self):
@@ -310,56 +575,53 @@ class EmailBodyPage(QWidget):
 
     def _fill(self, ok, data):
         if not ok:
-            self._show_message(data.get("message", "Could not load the draft."), ok=False)
             return
         self.subject.setText(data.get("subject", ""))
         fmt = data.get("format", "html")
-        self.format_box.setCurrentIndex(1 if fmt == "text" else 0)
+        self._fmt = fmt
         body = data.get("body", "") or ""
         if fmt == "text":
             self.editor.setPlainText(body)
+            self.fmt_seg.findChildren(QPushButton)[1].setChecked(True)
         else:
             self.editor.setHtml(body)
         self.unsub.setChecked(bool(data.get("include_unsubscribe", True)))
         pdf = data.get("pdf_filename")
         if pdf:
-            self.pdf_label.setText("Attached: " + pdf)
-            self.pdf_remove.show()
-        else:
-            self.pdf_label.setText("No PDF attached")
-            self.pdf_remove.hide()
+            self.pdf_zone._file_label.setText("✓ " + pdf)
+            self.pdf_zone._file_label.show()
+        self._apply_mode()
 
     def _save(self):
-        is_html = self.format_box.currentData() == "html"
+        is_html = self._fmt == "html"
+        if is_html and self._view == "code":
+            body = self.code.toPlainText()
+        elif is_html:
+            body = self.editor.toHtml()
+        else:
+            body = self.editor.toPlainText()
         fields = {
             "subject": self.subject.text(),
-            "body": self.editor.toHtml() if is_html else self.editor.toPlainText(),
+            "body": body,
             "format": "html" if is_html else "text",
             "include_unsubscribe": self.unsub.isChecked(),
         }
         self.save_btn.setDisabled(True)
         self.save_btn.setText("Saving…")
         self._worker = ApiWorker(
-            api_client.save_email_body,
-            self._token,
-            fields,
-            pdf_path=self._new_pdf_path,
-            remove_pdf=self._remove_pdf,
-        )
+            api_client.save_email_body, self._token, fields,
+            pdf_path=self._new_pdf, remove_pdf=self._remove_pdf)
         self._worker.done.connect(self._after_save)
         self._worker.start()
 
     def _after_save(self, ok, data):
         self.save_btn.setDisabled(False)
-        self.save_btn.setText("Save")
-        self._show_message(data.get("message", "Saved." if ok else "Save failed."), ok=ok)
-        if ok:
-            self._new_pdf_path = None
-            self._remove_pdf = False
-
-    def _show_message(self, text, ok):
-        self.message.setText(text)
+        self.save_btn.setText("💾 Save")
+        self.message.setText(data.get("message", "Saved." if ok else "Save failed."))
         self.message.setProperty("state", "ok" if ok else "err")
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()
+        if ok:
+            self._new_pdf = None
+            self._remove_pdf = False

@@ -391,3 +391,41 @@ LEADS_STYLE = LIGHT_BASE + f"""
     padding: 9px 13px; color: {L_INK}; font-size: 13px; }}
 #search:focus {{ background: {L_SURFACE}; border: 1.5px solid {L_BRAND}; }}
 """
+
+
+BODY_STYLE = LIGHT_BASE + f"""
+#pickLink {{ color: {L_BRAND}; font-size: 11px; font-weight: 600; background: transparent; border: 0; }}
+#segWrap {{ background: {L_INSET}; border-radius: 9px; }}
+#segBtn {{ background: transparent; color: {L_INK2}; border: 0; border-radius: 7px;
+    padding: 5px 12px; font-size: 12px; font-weight: 600; }}
+#segBtn:checked {{ background: {L_GRAD_BTN}; color: #fff; }}
+#editorTitle, #previewTitle {{ font-family: {L_DISPLAY}; font-size: 14px; font-weight: 700; color: {L_INK}; }}
+#toolBar {{ background: {L_SURFACE}; }}
+#toolBtn {{ background: transparent; color: {L_INK2}; border: 0; border-radius: 8px;
+    padding: 4px; font-size: 13px; font-weight: 600; }}
+#toolBtn:hover {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; }}
+#toolBtn:checked {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; }}
+#toolSel {{ background: {L_SURFACE}; border: 1px solid {L_BORDER}; border-radius: 8px;
+    padding: 4px 8px; color: {L_INK2}; font-size: 12px; font-weight: 600; }}
+#sepV {{ background: {L_BORDER}; }}
+#modeNote {{ background: {L_SURFACE2}; color: {L_INK2}; font-size: 12px; padding: 10px 14px; }}
+#editorSurface {{ background: {L_SURFACE}; border: 0; color: {L_INK}; font-size: 14px; }}
+#codeArea {{ background: #0f1729; border: 0; color: #cbd5e1; font-family: {L_MONO}; font-size: 12px; }}
+#previewPanel {{ background: {L_SURFACE2}; border: 1px solid {L_BORDER}; border-radius: 16px; }}
+#envelope {{ background: {L_SURFACE}; border: 1px solid {L_BORDER}; border-radius: 12px; }}
+#envSubject {{ color: {L_INK}; font-size: 13px; font-weight: 600; }}
+#envMeta {{ color: {L_INK3}; font-size: 11px; font-family: {L_MONO}; }}
+#envBody {{ background: {L_SURFACE}; border: 0; color: {L_INK}; font-size: 14px; }}
+#dropzone {{ background: {L_SURFACE}; border: 1.5px dashed {L_BORDER_STRONG}; border-radius: 16px; }}
+#dzTitle {{ font-family: {L_DISPLAY}; font-size: 14px; font-weight: 700; color: {L_INK}; }}
+#dzInner {{ background: {L_SURFACE2}; border: 1px dashed {L_BORDER}; border-radius: 11px; }}
+#dzHint {{ color: {L_INK2}; font-size: 12px; font-weight: 600; }}
+#dzSub {{ color: {L_INK3}; font-size: 11px; }}
+#dzFile {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; border-radius: 8px; padding: 5px 10px;
+    font-size: 11px; font-weight: 600; }}
+#optTitle {{ font-family: {L_DISPLAY}; font-size: 15px; font-weight: 700; color: {L_INK}; }}
+#mergeChip {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; border: 1px solid {L_BORDER};
+    border-radius: 8px; padding: 5px 9px; font-family: {L_MONO}; font-size: 11px; }}
+#mergeChip:hover {{ background: #dbe8ff; }}
+QCheckBox {{ color: {L_INK2}; font-size: 13px; background: transparent; }}
+"""
