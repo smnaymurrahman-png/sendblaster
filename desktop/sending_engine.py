@@ -188,6 +188,19 @@ class SendWorker(QThread):
         include_unsub = bool(body.get("include_unsubscribe", True))
         is_html = body.get("format", "html") == "html"
 
+        # Campaign overrides: its chosen subject line and template (if any).
+        if self._campaign.get("subject_line"):
+            subject_t = self._campaign["subject_line"]
+        tids = self._campaign.get("template_ids") or []
+        if tids:
+            ok_t, tdata = api_client.get_templates(self._token)
+            if ok_t:
+                tmap = {t["id"]: t for t in tdata.get("templates", [])}
+                tpl = tmap.get(tids[0])  # first template (rotation could come later)
+                if tpl:
+                    body_t = tpl.get("body", "") or ""
+                    is_html = (tpl.get("format", "html") == "html")
+
         # Fetch the PDF once (live only) so we can attach it to every email.
         attachment = None
         if not self._test and body.get("pdf_filename"):

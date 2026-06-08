@@ -138,19 +138,20 @@ def get_campaigns(token):
     return _request("GET", "/api/campaigns", token)
 
 
-def set_campaign_sender(token, number, smtp_account_id):
-    """Assign (or clear, with None) the sender for one campaign."""
-    return _request(
-        "PATCH", f"/api/campaigns/{number}", token,
-        {"smtp_account_id": smtp_account_id},
-    )
+def create_campaign(token, fields):
+    """Create a campaign. fields: email_limit, lead_start, smtp_account_id,
+    subject_id, template_ids, scheduled_at."""
+    return _request("POST", "/api/campaigns", token, fields)
 
 
-def schedule_campaign(token, number, scheduled_at):
-    """Set (string 'YYYY-MM-DD HH:MM:SS') or clear (None) a campaign's schedule."""
-    return _request(
-        "PATCH", f"/api/campaigns/{number}", token, {"scheduled_at": scheduled_at}
-    )
+def update_campaign(token, campaign_id, fields):
+    """Edit a campaign."""
+    return _request("PUT", f"/api/campaigns/{campaign_id}", token, fields)
+
+
+def delete_campaign(token, campaign_id):
+    """Delete a campaign."""
+    return _request("DELETE", f"/api/campaigns/{campaign_id}", token)
 
 
 def complete_campaign(token, number, sent_count, failed_count, test):

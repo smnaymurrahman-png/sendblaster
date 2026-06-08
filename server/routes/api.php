@@ -62,8 +62,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/email-body', [EmailBodyController::class, 'store']);
     Route::get('/email-body/pdf', [EmailBodyController::class, 'pdf']);
 
-    // Campaigns 1–10: view today's slots, or assign a sender to one.
+    // Campaigns: list + setup data, create, edit, delete, record a run.
     Route::get('/campaigns', [CampaignController::class, 'index']);
-    Route::patch('/campaigns/{number}', [CampaignController::class, 'update']);
+    Route::post('/campaigns', [CampaignController::class, 'store']);
+    Route::put('/campaigns/{id}', [CampaignController::class, 'update']);
+    Route::delete('/campaigns/{id}', [CampaignController::class, 'destroy']);
     Route::post('/campaigns/{number}/complete', [CampaignController::class, 'complete']);
 });

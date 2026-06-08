@@ -471,3 +471,21 @@ SUBJECTS_STYLE = LIGHT_BASE + f"""
 #subName {{ color: {L_INK}; font-weight: 600; }}
 #subLine {{ color: {L_INK2}; }}
 """
+
+
+CAMPAIGNS_STYLE = LIGHT_BASE + f"""
+#pillAmber {{ background: {L_AMBER_SOFT}; color: {L_AMBER}; border-radius: 999px;
+    padding: 3px 10px; font-size: 11px; font-weight: 600; }}
+#setupCard {{ background: #ffffff; border: 1.5px solid #c9d8f5; border-radius: 16px; }}
+#setupTitle {{ font-family: {L_DISPLAY}; font-size: 16px; font-weight: 700; color: {L_INK}; }}
+#multiBtn {{ background: {L_SURFACE2}; border: 1.5px solid {L_BORDER}; border-radius: 11px;
+    padding: 10px 13px; color: {L_INK}; font-size: 13px; text-align: left; }}
+#multiBtn:hover {{ border-color: {L_BORDER_STRONG}; }}
+#multiBtn::menu-indicator {{ subcontrol-position: right center; right: 10px; }}
+#warn {{ background: {L_AMBER_SOFT}; border: 1px solid #f0d9a8; color: {L_AMBER};
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; }}
+#rowMenu {{ background: {L_SURFACE}; color: {L_INK2}; border: 1px solid {L_BORDER};
+    border-radius: 8px; padding: 4px 10px; font-size: 16px; font-weight: 700; }}
+#rowMenu:hover {{ background: {L_SURFACE2}; }}
+#rowMenu::menu-indicator {{ width: 0; }}
+"""

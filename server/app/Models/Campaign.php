@@ -10,7 +10,10 @@ class Campaign extends Model
     protected $fillable = [
         'user_id',
         'number',
+        'email_limit',
         'smtp_account_id',
+        'subject_id',
+        'template_ids',
         'lead_start',
         'lead_end',
         'status',
@@ -25,6 +28,7 @@ class Campaign extends Model
         return [
             'scheduled_at' => 'datetime',
             'expires_at' => 'datetime',
+            'template_ids' => 'array',
         ];
     }
 
