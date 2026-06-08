@@ -429,3 +429,26 @@ BODY_STYLE = LIGHT_BASE + f"""
 #mergeChip:hover {{ background: #dbe8ff; }}
 QCheckBox {{ color: {L_INK2}; font-size: 13px; background: transparent; }}
 """
+
+
+BODY_STYLE += f"""
+#insertField {{ background: {L_SURFACE}; color: {L_BRAND_INK}; border: 1px solid {L_BRAND};
+    border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 600; font-family: {L_MONO}; }}
+#insertField:hover {{ background: {L_BRAND_SOFT}; }}
+#insertField::menu-indicator {{ width: 0; }}
+QMenu {{ background: {L_SURFACE}; border: 1px solid {L_BORDER}; border-radius: 8px; padding: 4px; }}
+QMenu::item {{ padding: 6px 16px; border-radius: 6px; color: {L_INK2}; font-family: {L_MONO}; font-size: 12px; }}
+QMenu::item:selected {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; }}
+#pdfChip {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; border-radius: 8px; padding: 5px 8px;
+    font-size: 12px; font-weight: 600; }}
+#pdfX {{ background: transparent; color: {L_GREEN}; border: 0; font-weight: 700; }}
+#footerBar {{ background: {L_SURFACE2}; border-top: 1px solid {L_BORDER}; }}
+#unsubLabel {{ color: {L_INK2}; font-size: 13px; }}
+"""
+
+
+BODY_STYLE += f"""
+#footBtn {{ background: {L_SURFACE}; color: {L_INK2}; border: 1px solid {L_BORDER};
+    border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; }}
+#footBtn:hover {{ background: {L_SURFACE2}; border-color: {L_BORDER_STRONG}; }}
+"""
