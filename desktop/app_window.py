@@ -30,6 +30,7 @@ from email_body_page import EmailBodyPage
 from lead_page import EmailListPage
 from send_dialog import SendDialog
 from smtp_page import SmtpPage
+from subjects_page import SubjectsPage
 from templates_page import TemplatesPage
 from worker import ApiWorker
 
@@ -41,6 +42,7 @@ NAV_GROUPS = [
         ("leads", "Email List", "≣"),
         ("body", "Email Body", "✎"),
         ("templates", "Templates", "❏"),
+        ("subjects", "Subjects", "#"),
     ]),
     ("SEND", [
         ("campaigns", "Campaigns", "◈"),
@@ -195,6 +197,8 @@ class AppWindow(QWidget):
             page = TemplatesPage(self._token)
             page.edit_requested.connect(self._edit_template)
             return page
+        if kind == "subjects":
+            return SubjectsPage(self._token)
         return QWidget()
 
     def _edit_template(self, tpl):

@@ -52,6 +52,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/templates/{id}', [\App\Http\Controllers\Api\TemplateController::class, 'update']);
     Route::delete('/templates/{id}', [\App\Http\Controllers\Api\TemplateController::class, 'destroy']);
 
+    // Saved subject lines (with reference codes).
+    Route::get('/subjects', [\App\Http\Controllers\Api\SubjectController::class, 'index']);
+    Route::post('/subjects', [\App\Http\Controllers\Api\SubjectController::class, 'store']);
+    Route::delete('/subjects/{id}', [\App\Http\Controllers\Api\SubjectController::class, 'destroy']);
+
     // Email body (the composed message draft, with optional PDF attachment).
     Route::get('/email-body', [EmailBodyController::class, 'show']);
     Route::post('/email-body', [EmailBodyController::class, 'store']);

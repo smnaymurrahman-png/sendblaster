@@ -178,6 +178,21 @@ def delete_template(token, template_id):
     return _request("DELETE", f"/api/templates/{template_id}", token)
 
 
+def get_subjects(token):
+    """List saved subjects. Returns (ok, data) with data['subjects']."""
+    return _request("GET", "/api/subjects", token)
+
+
+def create_subject(token, name, line):
+    """Create a subject (server assigns the SUB-### code)."""
+    return _request("POST", "/api/subjects", token, {"name": name, "line": line})
+
+
+def delete_subject(token, subject_id):
+    """Delete a subject."""
+    return _request("DELETE", f"/api/subjects/{subject_id}", token)
+
+
 def get_email_body(token):
     """Load the saved email draft. Returns (ok, data)."""
     return _request("GET", "/api/email-body", token)

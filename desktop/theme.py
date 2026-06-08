@@ -463,3 +463,11 @@ TEMPLATES_STYLE = LIGHT_BASE + f"""
 SUBJECTS_STYLE = LIGHT_BASE
 HISTORY_STYLE = LIGHT_BASE
 PROFILE_STYLE = LIGHT_BASE
+
+
+SUBJECTS_STYLE = LIGHT_BASE + f"""
+#cardTitle {{ font-family: {L_DISPLAY}; font-size: 15px; font-weight: 700; color: {L_INK}; }}
+#codeText {{ color: {L_BRAND_INK}; font-family: {L_MONO}; font-size: 12px; font-weight: 600; }}
+#subName {{ color: {L_INK}; font-weight: 600; }}
+#subLine {{ color: {L_INK2}; }}
+"""
