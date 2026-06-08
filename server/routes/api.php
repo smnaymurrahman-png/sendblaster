@@ -46,6 +46,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/leads', [LeadController::class, 'index']);
     Route::post('/leads', [LeadController::class, 'store']);
 
+    // Saved reusable email templates.
+    Route::get('/templates', [\App\Http\Controllers\Api\TemplateController::class, 'index']);
+    Route::post('/templates', [\App\Http\Controllers\Api\TemplateController::class, 'store']);
+    Route::put('/templates/{id}', [\App\Http\Controllers\Api\TemplateController::class, 'update']);
+    Route::delete('/templates/{id}', [\App\Http\Controllers\Api\TemplateController::class, 'destroy']);
+
     // Email body (the composed message draft, with optional PDF attachment).
     Route::get('/email-body', [EmailBodyController::class, 'show']);
     Route::post('/email-body', [EmailBodyController::class, 'store']);

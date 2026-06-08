@@ -161,6 +161,23 @@ def complete_campaign(token, number, sent_count, failed_count, test):
     )
 
 
+def get_templates(token):
+    """List saved templates. Returns (ok, data) with data['templates']."""
+    return _request("GET", "/api/templates", token)
+
+
+def save_template(token, fields, template_id=None):
+    """Create (no id) or update (with id) a template {name, format, body}."""
+    if template_id:
+        return _request("PUT", f"/api/templates/{template_id}", token, fields)
+    return _request("POST", "/api/templates", token, fields)
+
+
+def delete_template(token, template_id):
+    """Delete a template."""
+    return _request("DELETE", f"/api/templates/{template_id}", token)
+
+
 def get_email_body(token):
     """Load the saved email draft. Returns (ok, data)."""
     return _request("GET", "/api/email-body", token)

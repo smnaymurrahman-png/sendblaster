@@ -452,3 +452,14 @@ BODY_STYLE += f"""
     border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; }}
 #footBtn:hover {{ background: {L_SURFACE2}; border-color: {L_BORDER_STRONG}; }}
 """
+
+
+TEMPLATES_STYLE = LIGHT_BASE + f"""
+#tplIcon {{ background: {L_BRAND_SOFT}; border-radius: 8px; font-size: 14px; }}
+#tplName {{ color: {L_INK}; font-weight: 600; font-size: 13px; }}
+#pillText {{ background: {L_INSET}; color: {L_INK2}; border-radius: 999px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; }}
+"""
+SUBJECTS_STYLE = LIGHT_BASE
+HISTORY_STYLE = LIGHT_BASE
+PROFILE_STYLE = LIGHT_BASE

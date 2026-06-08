@@ -30,6 +30,7 @@ from email_body_page import EmailBodyPage
 from lead_page import EmailListPage
 from send_dialog import SendDialog
 from smtp_page import SmtpPage
+from templates_page import TemplatesPage
 from worker import ApiWorker
 
 # Sidebar groups: (group title, [(kind, label, icon), ...]).
@@ -39,6 +40,7 @@ NAV_GROUPS = [
         ("smtp", "Email SMTP", "✉"),
         ("leads", "Email List", "≣"),
         ("body", "Email Body", "✎"),
+        ("templates", "Templates", "❏"),
     ]),
     ("SEND", [
         ("campaigns", "Campaigns", "◈"),
@@ -54,7 +56,8 @@ class AppWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._token = token
         self._user = user or {}
-        self._titles = {}  # stack index -> section label (for breadcrumb)
+        self._titles = {}     # stack index -> section label (for breadcrumb)
+        self._index_of = {}   # kind -> stack index
         self._build_ui()
         self.setStyleSheet(theme.SHELL_STYLE)
 
@@ -130,6 +133,7 @@ class AppWindow(QWidget):
                 self._nav_group.addButton(btn, index)
                 sl.addWidget(btn)
                 self._titles[index] = label
+                self._index_of[kind] = index
                 index += 1
 
         sl.addStretch()
@@ -187,7 +191,25 @@ class AppWindow(QWidget):
             return EmailBodyPage(self._token)
         if kind == "campaigns":
             return CampaignPage(self._token)
+        if kind == "templates":
+            page = TemplatesPage(self._token)
+            page.edit_requested.connect(self._edit_template)
+            return page
         return QWidget()
+
+    def _edit_template(self, tpl):
+        """Open a template in the Email Body editor (no refresh, to keep it loaded)."""
+        idx = self._index_of.get("body")
+        if idx is None:
+            return
+        body_page = self.stack.widget(idx)
+        if hasattr(body_page, "load_template"):
+            body_page.load_template(tpl)
+        self.stack.setCurrentIndex(idx)
+        self._crumb.setText(self._titles.get(idx, "Email Body"))
+        btn = self._nav_group.button(idx)
+        if btn:
+            btn.setChecked(True)
 
     # ── Right side: top bar + content ───────────────────────────────────
     def _right_side(self):

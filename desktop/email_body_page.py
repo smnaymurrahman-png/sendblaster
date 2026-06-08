@@ -84,6 +84,7 @@ class EmailBodyPage(QWidget):
         self._view = "design"
         self._new_pdf = None
         self._remove_pdf = False
+        self._template_id = None  # set when editing an existing template
         self._build_ui()
         self.setStyleSheet(theme.BODY_STYLE)
         self.refresh()
@@ -645,11 +646,47 @@ class EmailBodyPage(QWidget):
     def _after_save(self, ok, data):
         self.save_btn.setDisabled(False)
         self.save_btn.setText("💾 Save Template")
-        self.message.setText(data.get("message", "Saved." if ok else "Save failed."))
+        if ok:
+            self._new_pdf = None
+            self._remove_pdf = False
+            name = self.template_name.text().strip()
+            if name:
+                # Also save/update a reusable named template.
+                is_html = self._fmt == "html"
+                body = (self.code.toPlainText() if (is_html and self._view == "code")
+                        else self.editor.toHtml() if is_html else self.editor.toPlainText())
+                fields = {"name": name, "format": "html" if is_html else "text", "body": body}
+                self._tpl_worker = ApiWorker(
+                    api_client.save_template, self._token, fields, self._template_id)
+                self._tpl_worker.done.connect(self._after_template_save)
+                self._tpl_worker.start()
+                self._flash("Saved.", True)
+                return
+        self._flash(data.get("message", "Saved." if ok else "Save failed."), ok)
+
+    def _after_template_save(self, ok, data):
+        if ok and data.get("id"):
+            self._template_id = data["id"]
+        self._flash(data.get("message", "Saved.") if ok else "Saved draft, but template failed.", ok)
+
+    def _flash(self, text, ok):
+        self.message.setText(text)
         self.message.setProperty("state", "ok" if ok else "err")
         self.message.style().unpolish(self.message)
         self.message.style().polish(self.message)
         self.message.show()
-        if ok:
-            self._new_pdf = None
-            self._remove_pdf = False
+
+    def load_template(self, tpl):
+        """Open an existing template for editing (called from the Templates page)."""
+        self._template_id = tpl.get("id")
+        self.template_name.setText(tpl.get("name", ""))
+        fmt = tpl.get("format", "html")
+        self._fmt = fmt
+        body = tpl.get("body", "") or ""
+        if fmt == "text":
+            self.editor.setPlainText(body)
+            self.fmt_seg.findChildren(QPushButton)[1].setChecked(True)
+        else:
+            self.editor.setHtml(body)
+            self.fmt_seg.findChildren(QPushButton)[0].setChecked(True)
+        self._apply_mode()
