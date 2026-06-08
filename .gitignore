@@ -4,8 +4,10 @@
 # Secrets / environment files — NEVER commit these
 .env
 .env.*
-# ...but DO commit the safe template (no real secrets in it)
+# ...but DO commit the safe templates (no real secrets in them)
 !.env.example
+!*.env.example
+!.env.*.example
 *.pem
 *.key
 

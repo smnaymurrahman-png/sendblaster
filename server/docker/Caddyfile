@@ -1,0 +1,7 @@
+# Caddy automatically gets + renews a free HTTPS certificate for this domain.
+{$APP_DOMAIN} {
+    root * /var/www/html/public
+    encode gzip
+    php_fastcgi app:9000
+    file_server
+}
