@@ -32,6 +32,7 @@ from send_dialog import SendDialog
 from smtp_page import SmtpPage
 from subjects_page import SubjectsPage
 from templates_page import TemplatesPage
+from ui_utils import shadow_cards
 from worker import ApiWorker
 
 # Sidebar groups: (group title, [(kind, label, icon), ...]).
@@ -62,6 +63,8 @@ class AppWindow(QWidget):
         self._index_of = {}   # kind -> stack index
         self._build_ui()
         self.setStyleSheet(theme.SHELL_STYLE)
+        for i in range(self.stack.count()):
+            shadow_cards(self.stack.widget(i))
 
         # Scheduling: every minute, run any due scheduled campaign live.
         self._running = set()

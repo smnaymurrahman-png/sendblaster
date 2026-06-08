@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 import api_client
 import theme
+from ui_utils import shadow_cards
 
 
 class LoginWorker(QThread):
@@ -50,6 +51,7 @@ class LoginWindow(QWidget):
         self._build_ui()
         # This screen uses the new light design (overrides the dark global theme).
         self.setStyleSheet(theme.LOGIN_STYLE)
+        shadow_cards(self)
 
     def _build_ui(self):
         outer = QHBoxLayout(self)

@@ -373,7 +373,7 @@ QComboBox QAbstractItemView {{ background: {L_SURFACE}; color: {L_INK}; border: 
 QTableWidget {{ background: transparent; border: 0; gridline-color: transparent; }}
 QHeaderView::section {{ background: transparent; color: {L_INK3}; border: 0;
     border-bottom: 1px solid {L_BORDER}; padding: 11px 8px; font-size: 11px; font-weight: 700; }}
-QTableWidget::item {{ padding: 10px 8px; color: {L_INK}; border-bottom: 1px solid {L_BORDER}; }}
+QTableWidget::item {{ padding: 10px 8px; color: {L_INK}; border-bottom: 1px solid #eef2f8; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
 QScrollBar::handle:vertical {{ background: #cdd9ec; border-radius: 5px; min-height: 30px; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
