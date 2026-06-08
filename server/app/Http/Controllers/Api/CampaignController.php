@@ -179,9 +179,20 @@ class CampaignController extends Controller
         $campaign->status = $data['test'] ? 'tested' : 'sent';
         $campaign->save();
 
-        if (! $data['test'] && $campaign->smtp_account_id && $data['sent_count'] > 0) {
-            SmtpAccount::where('id', $campaign->smtp_account_id)
-                ->increment('sent_today', $data['sent_count']);
+        if (! $data['test']) {
+            if ($campaign->smtp_account_id && $data['sent_count'] > 0) {
+                SmtpAccount::where('id', $campaign->smtp_account_id)
+                    ->increment('sent_today', $data['sent_count']);
+            }
+            // Permanent history record for the History page.
+            \App\Models\CampaignRun::create([
+                'user_id' => $uid,
+                'lead_start' => $campaign->lead_start,
+                'lead_end' => $campaign->lead_end,
+                'account_email' => optional(SmtpAccount::find($campaign->smtp_account_id))->email,
+                'sent_count' => $data['sent_count'],
+                'failed_count' => $data['failed_count'],
+            ]);
         }
 
         return response()->json(['message' => 'Campaign run recorded.']);

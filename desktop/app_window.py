@@ -27,6 +27,7 @@ import theme
 from campaign_page import CampaignPage
 from dashboard_page import DashboardPage
 from email_body_page import EmailBodyPage
+from history_page import HistoryPage
 from lead_page import EmailListPage
 from send_dialog import SendDialog
 from smtp_page import SmtpPage
@@ -47,6 +48,7 @@ NAV_GROUPS = [
     ]),
     ("SEND", [
         ("campaigns", "Campaigns", "◈"),
+        ("history", "History", "↻"),
     ]),
 ]
 
@@ -202,6 +204,8 @@ class AppWindow(QWidget):
             return page
         if kind == "subjects":
             return SubjectsPage(self._token)
+        if kind == "history":
+            return HistoryPage(self._token)
         return QWidget()
 
     def _edit_template(self, tpl):

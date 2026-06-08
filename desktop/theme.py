@@ -504,3 +504,14 @@ QComboBox QAbstractItemView {{ background: {L_SURFACE}; color: {L_INK};
     selection-background-color: {L_BRAND_SOFT}; selection-color: {L_BRAND_INK}; outline: 0; }}
 QToolTip {{ background: {L_INK}; color: #ffffff; border: 0; padding: 6px 9px; border-radius: 6px; }}
 """
+
+
+HISTORY_STYLE = LIGHT_BASE + f"""
+#statValueGreen {{ font-family: {L_DISPLAY}; font-size: 26px; font-weight: 700; color: {L_GREEN}; }}
+"""
+PROFILE_STYLE = LIGHT_BASE + f"""
+#cardTitle {{ font-family: {L_DISPLAY}; font-size: 15px; font-weight: 700; color: {L_INK}; }}
+#bigAvatar {{ background: {L_GRAD}; color: #fff; font-family: {L_DISPLAY}; font-weight: 700;
+    font-size: 24px; border-radius: 30px; }}
+#profName {{ font-family: {L_DISPLAY}; font-size: 18px; font-weight: 700; color: {L_INK}; }}
+"""

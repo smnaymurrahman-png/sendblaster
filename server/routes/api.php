@@ -26,6 +26,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // The home dashboard snapshot.
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
+    // Permanent campaign history.
+    Route::get('/history', [\App\Http\Controllers\Api\HistoryController::class, 'index']);
+
     // Admin views the team roster / creates a new team member.
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);

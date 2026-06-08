@@ -133,6 +133,11 @@ def get_dashboard(token):
     return _request("GET", "/api/dashboard", token)
 
 
+def get_history(token):
+    """Load campaign history (totals + completed runs)."""
+    return _request("GET", "/api/history", token)
+
+
 def get_campaigns(token):
     """Load today's campaign slots + senders. Returns (ok, data)."""
     return _request("GET", "/api/campaigns", token)
