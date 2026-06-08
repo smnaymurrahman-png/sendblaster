@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+import theme
+
 
 class ScheduleDialog(QDialog):
     def __init__(self, parent, campaign):
@@ -59,7 +61,7 @@ class ScheduleDialog(QDialog):
         row.addWidget(ok)
         layout.addLayout(row)
 
-        # styling comes from the shared global theme (see theme.py)
+        self.setStyleSheet(theme.DIALOG_STYLE)
 
     def _accept(self):
         self._value = self.picker.dateTime().toString("yyyy-MM-dd HH:mm:ss")

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+import theme
 from sending_engine import SendWorker
 
 
@@ -65,7 +66,7 @@ class SendDialog(QDialog):
         layout.addWidget(self.log, 1)
         layout.addLayout(row)
 
-        # styling comes from the shared global theme (see theme.py)
+        self.setStyleSheet(theme.DIALOG_STYLE)
 
         # Start the engine.
         self._worker = SendWorker(token, campaign, test_mode=test_mode)

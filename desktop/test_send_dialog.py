@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 import api_client
+import theme
 from sending_engine import TestSendWorker, UNSUBSCRIBE_TEXT, personalize
 
 # Sample values used to fill merge fields for the test message.
@@ -82,7 +83,7 @@ class TestSendDialog(QDialog):
         row.addWidget(self.send_btn)
         layout.addLayout(row)
 
-        # styling comes from the shared global theme (see theme.py)
+        self.setStyleSheet(theme.DIALOG_STYLE)
 
         self._load_senders_and_body()
 

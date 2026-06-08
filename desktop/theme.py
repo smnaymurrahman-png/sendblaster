@@ -515,3 +515,32 @@ PROFILE_STYLE = LIGHT_BASE + f"""
     font-size: 24px; border-radius: 30px; }}
 #profName {{ font-family: {L_DISPLAY}; font-size: 18px; font-weight: 700; color: {L_INK}; }}
 """
+
+
+# Light styling for the small dialogs (send progress, send test, schedule).
+DIALOG_STYLE = f"""
+QDialog {{ background: {L_CANVAS}; }}
+QLabel {{ color: {L_INK}; font-family: {L_UI}; background: transparent; }}
+#note, #info {{ color: {L_INK2}; font-size: 13px; }}
+#banner {{ background: {L_AMBER_SOFT}; border: 1px solid #f0d9a8; color: {L_AMBER};
+    font-weight: 700; padding: 9px 12px; border-radius: 10px; }}
+#tally {{ color: {L_INK}; font-weight: 700; }}
+QLineEdit, QComboBox, QDateTimeEdit {{ background: {L_SURFACE}; border: 1.5px solid {L_BORDER};
+    border-radius: 11px; padding: 10px 12px; color: {L_INK}; font-size: 14px; }}
+QLineEdit:focus, QComboBox:focus, QDateTimeEdit:focus {{ border: 1.5px solid {L_BRAND}; }}
+QTextEdit {{ background: {L_SURFACE}; border: 1px solid {L_BORDER}; border-radius: 10px;
+    color: {L_INK2}; font-family: {L_MONO}; font-size: 12px; }}
+QPushButton, #primary {{ background: {L_GRAD_BTN}; color: #fff; border: 0; border-radius: 10px;
+    padding: 10px 18px; font-size: 13px; font-weight: 600; }}
+QPushButton:hover, #primary:hover {{ background: {L_GRAD_BTN_HOVER}; }}
+QPushButton:disabled, #primary:disabled {{ background: #9db8f0; color: #eef3fc; }}
+#ghost {{ background: {L_SURFACE}; color: {L_INK2}; border: 1px solid {L_BORDER};
+    border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 600; }}
+#ghost:hover {{ background: {L_SURFACE2}; }}
+QProgressBar {{ background: {L_INSET}; border: 0; border-radius: 8px; text-align: center;
+    color: {L_INK}; height: 20px; }}
+QProgressBar::chunk {{ background: {L_GRAD_BTN}; border-radius: 8px; }}
+#result {{ font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; }}
+#result[state="ok"] {{ background: {L_GREEN_SOFT}; color: {L_GREEN}; }}
+#result[state="err"] {{ background: {L_RED_SOFT}; color: {L_RED}; }}
+"""
