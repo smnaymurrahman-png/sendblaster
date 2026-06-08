@@ -23,6 +23,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin/manager generates today's access code for a team member.
     Route::post('/access-codes', [AccessCodeController::class, 'generate']);
 
+    // Profile settings.
+    Route::get('/profile', [\App\Http\Controllers\Api\ProfileController::class, 'show']);
+    Route::put('/profile', [\App\Http\Controllers\Api\ProfileController::class, 'update']);
+    Route::put('/profile/password', [\App\Http\Controllers\Api\ProfileController::class, 'password']);
+
     // The home dashboard snapshot.
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

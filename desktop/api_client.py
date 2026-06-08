@@ -128,6 +128,25 @@ def upload_leads(token, leads):
     return _request("POST", "/api/leads", token, {"leads": leads})
 
 
+def get_profile(token):
+    """Load the user's profile (name, email, role)."""
+    return _request("GET", "/api/profile", token)
+
+
+def update_profile(token, name, email):
+    """Update profile name + email."""
+    return _request("PUT", "/api/profile", token, {"name": name, "email": email})
+
+
+def change_password(token, current, new):
+    """Change the password (requires the current one)."""
+    return _request("PUT", "/api/profile/password", token, {
+        "current_password": current,
+        "new_password": new,
+        "new_password_confirmation": new,
+    })
+
+
 def get_dashboard(token):
     """Load the home dashboard snapshot. Returns (ok, data)."""
     return _request("GET", "/api/dashboard", token)
