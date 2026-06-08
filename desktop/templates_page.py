@@ -87,7 +87,7 @@ class TemplatesPage(QWidget):
         self.table.setColumnWidth(1, 100)
         self.table.setColumnWidth(2, 110)
         self.table.setColumnWidth(3, 110)
-        self.table.setColumnWidth(4, 90)
+        self.table.setColumnWidth(4, 86)
         self.table.setColumnWidth(5, 100)
         pv.addWidget(self.table)
         layout.addWidget(panel, 1)
@@ -128,12 +128,14 @@ class TemplatesPage(QWidget):
 
             edit = QPushButton("Edit")
             edit.setObjectName("soft")
+            edit.setFixedSize(62, 30)
             edit.setCursor(Qt.CursorShape.PointingHandCursor)
             edit.clicked.connect(lambda _=False, t=tpl: self.edit_requested.emit(t))
             self.table.setCellWidget(row, 4, self._btn_cell(edit))
 
             delete = QPushButton("Delete")
             delete.setObjectName("remove")
+            delete.setFixedSize(72, 30)
             delete.setCursor(Qt.CursorShape.PointingHandCursor)
             delete.clicked.connect(lambda _=False, i=tpl["id"]: self._delete(i))
             self.table.setCellWidget(row, 5, self._btn_cell(delete))

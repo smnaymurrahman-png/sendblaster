@@ -489,3 +489,18 @@ CAMPAIGNS_STYLE = LIGHT_BASE + f"""
 #rowMenu:hover {{ background: {L_SURFACE2}; }}
 #rowMenu::menu-indicator {{ width: 0; }}
 """
+
+
+# Light styling for popups (menus, combo dropdowns, tooltips). Popups are
+# top-level windows that don't inherit a page's stylesheet, so this is applied
+# on the QApplication (appended after the base) to keep them light everywhere.
+POPUP_LIGHT = f"""
+QMenu {{ background: {L_SURFACE}; border: 1px solid {L_BORDER}; border-radius: 8px; padding: 4px; }}
+QMenu::item {{ padding: 6px 16px; border-radius: 6px; color: {L_INK2}; font-size: 13px; }}
+QMenu::item:selected {{ background: {L_BRAND_SOFT}; color: {L_BRAND_INK}; }}
+QMenu::indicator {{ width: 16px; height: 16px; left: 6px; }}
+QComboBox QAbstractItemView {{ background: {L_SURFACE}; color: {L_INK};
+    border: 1px solid {L_BORDER}; border-radius: 8px;
+    selection-background-color: {L_BRAND_SOFT}; selection-color: {L_BRAND_INK}; outline: 0; }}
+QToolTip {{ background: {L_INK}; color: #ffffff; border: 0; padding: 6px 9px; border-radius: 6px; }}
+"""

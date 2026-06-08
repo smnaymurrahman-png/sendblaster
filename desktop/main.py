@@ -53,7 +53,8 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setStyleSheet(theme.STYLE)  # one shared design system, applied everywhere
+    # Base styles + light popups (menus/dropdowns escape per-page styling).
+    app.setStyleSheet(theme.STYLE + theme.POPUP_LIGHT)
     window = MainWindow()
     window.show()
     sys.exit(app.exec())

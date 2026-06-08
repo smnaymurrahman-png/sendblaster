@@ -162,6 +162,7 @@ class SubjectsPage(QWidget):
             self.table.setItem(row, 2, QTableWidgetItem(s.get("line", "")))
             delete = QPushButton("Delete")
             delete.setObjectName("remove")
+            delete.setFixedSize(72, 30)
             delete.setCursor(Qt.CursorShape.PointingHandCursor)
             delete.clicked.connect(lambda _=False, i=s["id"]: self._delete(i))
             cell = QWidget()
