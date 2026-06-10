@@ -24,5 +24,5 @@ php artisan config:cache
 php artisan route:cache
 chown -R www-data:www-data storage bootstrap/cache
 
-echo "TECMS server ready."
+echo "SendBlaster server ready."
 exec "$@"

@@ -1,4 +1,4 @@
-# TECMS Desktop App
+# SendBlaster Desktop App
 
 The "worker" program team members install on their own Windows/Linux
 computers. They log in here and (in later phases) upload sender accounts and
@@ -21,7 +21,7 @@ source .venv/bin/activate
 python main.py
 ```
 
-A window titled "TECMS — Desktop App" should open. Close it to quit.
+A window titled "SendBlaster — Desktop App" should open. Close it to quit.
 
 ## Setting it up fresh (e.g. a new computer)
 

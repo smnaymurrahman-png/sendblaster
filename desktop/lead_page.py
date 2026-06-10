@@ -1,5 +1,5 @@
 """
-Email List page — light design (from tecms-user-app.jsx).
+Email List page — light design (from sendblaster-user-app.jsx).
 
 Today's recipients. CSV upload with required Full Name, Email, Address,
 Gender (+ optional Phone). Stat cards, a search box, and the recipients

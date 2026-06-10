@@ -1,5 +1,5 @@
 """
-TECMS desktop — one shared design system (CFIT-inspired).
+SendBlaster desktop — one shared design system (CFIT-inspired).
 
 Near-black app with a full-width top header, a narrow icon-only sidebar with
 a cyan active indicator, rounded dark cards on a slightly lighter content
@@ -182,7 +182,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 
 
 # ============================================================================
-# NEW LIGHT DESIGN SYSTEM (from tecms-user-app.jsx reference).
+# NEW LIGHT DESIGN SYSTEM (from sendblaster-user-app.jsx reference).
 # Being rolled out one screen at a time. Each converted screen applies the
 # relevant *_STYLE below to itself, overriding the dark global STYLE, until the
 # whole app is converted and the global flips to light.

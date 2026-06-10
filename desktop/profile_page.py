@@ -1,5 +1,5 @@
 """
-Profile page — light design (from tecms-user-app.jsx). NEW feature.
+Profile page — light design (from sendblaster-user-app.jsx). NEW feature.
 
 Left: profile details (name, email) + Save. Right: change password.
 """

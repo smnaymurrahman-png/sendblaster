@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /**
-     * Full TECMS login: email + password + today's access code.
+     * Full SendBlaster login: email + password + today's access code.
      * All three must be correct, or the login is refused.
      */
     public function login(Request $request): JsonResponse
@@ -62,7 +62,7 @@ class AuthController extends Controller
         $accessCode->update(['used_at' => now()]);
 
         // All three checks passed: hand the app a login "pass" (Sanctum token).
-        $token = $user->createToken('tecms-app')->plainTextToken;
+        $token = $user->createToken('sendblaster-app')->plainTextToken;
 
         return response()->json([
             'message' => 'Login successful.',

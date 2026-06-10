@@ -1,6 +1,6 @@
-# TECMS — Full Requirements (User Desktop App)
+# SendBlaster — Full Requirements (User Desktop App)
 
-Confirmed by owner 2026-06-08. The reference design is `tecms-user-app.jsx`
+Confirmed by owner 2026-06-08. The reference design is `sendblaster-user-app.jsx`
 (visual reference only). Build screen-by-screen, light theme, confirm each.
 
 ## Email SMTP

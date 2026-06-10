@@ -1,5 +1,5 @@
 """
-Campaigns page — light design (from tecms-user-app.jsx), expanded.
+Campaigns page — light design (from sendblaster-user-app.jsx), expanded.
 
 Create campaigns with a sending limit (1–350), an auto-suggested list range,
 one or more templates, a subject, and one (locked-when-used) sender account;

@@ -1,5 +1,5 @@
 """
-Subjects page — light design (from tecms-user-app.jsx). NEW feature.
+Subjects page — light design (from sendblaster-user-app.jsx). NEW feature.
 
 Saved subject lines, each with a generated reference code (SUB-001). Left:
 a "New Subject" form. Right: the subject list. Subjects can use merge fields.

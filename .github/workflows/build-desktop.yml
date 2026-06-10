@@ -1,6 +1,6 @@
 name: Build desktop installers
 
-# Builds the TECMS desktop app for Windows, Linux and macOS.
+# Builds the SendBlaster desktop app for Windows, Linux and macOS.
 # Run automatically on a version tag (v*) or manually from the Actions tab.
 on:
   push:
@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            artifact: TECMS-Windows
+            artifact: SendBlaster-Windows
           - os: ubuntu-latest
-            artifact: TECMS-Linux
+            artifact: SendBlaster-Linux
           - os: macos-latest
-            artifact: TECMS-macOS
+            artifact: SendBlaster-macOS
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Build
         working-directory: desktop
-        run: pyinstaller --noconfirm TECMS.spec
+        run: pyinstaller --noconfirm SendBlaster.spec
 
       - name: Upload installer
         uses: actions/upload-artifact@v4

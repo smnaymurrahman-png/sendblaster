@@ -1,5 +1,5 @@
 """
-TECMS Desktop App — entry point.
+SendBlaster Desktop App — entry point.
 
 Shows the login screen first. After a successful login it remembers the
 login token and switches to the home screen. Logging out returns to login.
@@ -19,7 +19,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("TECMS — Desktop App")
+        self.setWindowTitle("SendBlaster — Desktop App")
         self.resize(1200, 780)
 
         self.token = None

@@ -1,4 +1,4 @@
-# TECMS — Locked Decisions & Build Order
+# SendBlaster — Locked Decisions & Build Order
 
 ## Locked decisions (confirmed by owner)
 
@@ -27,7 +27,7 @@ separate, name-merged email per person. BCC is not built in V1.
 - **Phase 6** — Monitoring, notifications, reports.
 - **Phase 7** — Hardening & launch (security, backups, auto-update, pilot).
 
-## Key behaviors that make TECMS special
+## Key behaviors that make SendBlaster special
 
 - **Access codes:** login = email + password + a one-time code issued daily/weekly by an admin/manager.
 - **Daily reset:** when the access code expires, that day's uploaded SMTP accounts and email lists are deleted automatically.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TECMS — Admin Home</title>
+    <title>SendBlaster — Admin Home</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -67,7 +67,7 @@
 </head>
 <body>
     <header>
-        <span class="brand">TECMS</span>
+        <span class="brand">SendBlaster</span>
         <span style="display:flex; align-items:center; gap:14px;">
             <span class="who" id="who"></span>
             <button class="logout" id="logoutBtn">Log out</button>
@@ -76,7 +76,7 @@
 
     <div class="wrap">
         <h1>Your Team</h1>
-        <p class="sub">Everyone with an account in TECMS.</p>
+        <p class="sub">Everyone with an account in SendBlaster.</p>
 
         <div class="toolbar">
             <button class="primary" id="addBtn">➕ Add team member</button>
@@ -118,8 +118,8 @@
     </div>
 
     <script>
-        const token = localStorage.getItem('tecms_token');
-        const me = JSON.parse(localStorage.getItem('tecms_user') || 'null');
+        const token = localStorage.getItem('sendblaster_token');
+        const me = JSON.parse(localStorage.getItem('sendblaster_user') || 'null');
 
         // No saved login? Go back to the login screen.
         if (!token) { window.location = '/login'; }
@@ -129,8 +129,8 @@
         }
 
         document.getElementById('logoutBtn').addEventListener('click', function () {
-            localStorage.removeItem('tecms_token');
-            localStorage.removeItem('tecms_user');
+            localStorage.removeItem('sendblaster_token');
+            localStorage.removeItem('sendblaster_user');
             window.location = '/login';
         });
 
@@ -143,7 +143,7 @@
 
                 if (res.status === 401) {
                     // Pass expired or invalid — send back to login.
-                    localStorage.removeItem('tecms_token');
+                    localStorage.removeItem('sendblaster_token');
                     window.location = '/login';
                     return;
                 }

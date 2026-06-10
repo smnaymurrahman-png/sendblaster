@@ -1,4 +1,4 @@
-# TECMS — Team Email Campaign Management System
+# SendBlaster — Team Email Campaign Management System
 
 A company-controlled email campaign tool for the Nebs-IT Solution Ltd remote team.
 

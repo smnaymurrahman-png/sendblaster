@@ -108,10 +108,10 @@ class TestSendDialog(QDialog):
 
         # Build the message from the saved body, personalized with samples.
         sample = dict(SAMPLE_LEAD, email=to_email)
-        subject = personalize(self._body.get("subject", "") or "TECMS test email", sample)
+        subject = personalize(self._body.get("subject", "") or "SendBlaster test email", sample)
         is_html = (self._body.get("format", "html") == "html")
         body_text = personalize(self._body.get("body", "") or
-                                "This is a test email from TECMS. Sending works!", sample)
+                                "This is a test email from SendBlaster. Sending works!", sample)
         if self._body.get("include_unsubscribe", True):
             if is_html:
                 body_text += f"<hr><p>{UNSUBSCRIBE_TEXT}</p>"

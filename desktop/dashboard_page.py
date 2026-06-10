@@ -1,5 +1,5 @@
 """
-Dashboard — light design (from tecms-user-app.jsx).
+Dashboard — light design (from sendblaster-user-app.jsx).
 
 A greeting header, three stat cards, a "Sending Activity" panel (weekly bar
 chart) and a "Leads Status" panel (progress bars). Real numbers come from

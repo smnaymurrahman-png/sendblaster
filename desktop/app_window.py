@@ -1,5 +1,5 @@
 """
-The main app shell shown after login — light design (from tecms-user-app.jsx).
+The main app shell shown after login — light design (from sendblaster-user-app.jsx).
 
 A labeled left sidebar (grouped: SETUP / SEND) with a gradient active pill,
 an access-code card and the user row at the bottom; a top bar with a
@@ -115,7 +115,7 @@ class AppWindow(QWidget):
         logo.setObjectName("sideLogo")
         logo.setFixedSize(38, 38)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand = QLabel("TECMS")
+        brand = QLabel("SendBlaster")
         brand.setObjectName("sideBrandName")
         logo_row.addWidget(logo)
         logo_row.addWidget(brand)

@@ -1,5 +1,5 @@
 """
-Templates page — light design (from tecms-user-app.jsx). NEW feature.
+Templates page — light design (from sendblaster-user-app.jsx). NEW feature.
 
 Saved, reusable email templates. Upload an HTML/TXT template or save one from
 the Email Body page. Each row has an Edit button that opens it in Email Body.

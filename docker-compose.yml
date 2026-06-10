@@ -1,4 +1,4 @@
-# TECMS production stack: MySQL + Laravel (PHP-FPM) + Caddy (auto-HTTPS).
+# SendBlaster production stack: MySQL + Laravel (PHP-FPM) + Caddy (auto-HTTPS).
 # Reads APP_DOMAIN / DB_DATABASE / DB_PASSWORD from a root .env file.
 services:
   db:

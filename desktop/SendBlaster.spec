@@ -21,7 +21,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='TECMS',
+    name='SendBlaster',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -40,11 +40,11 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='TECMS',
+    name='SendBlaster',
 )
 app = BUNDLE(
     coll,
-    name='TECMS.app',
+    name='SendBlaster.app',
     icon=None,
-    bundle_identifier='com.nebsit.tecms',
+    bundle_identifier='com.nebsit.sendblaster',
 )

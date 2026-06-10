@@ -1,5 +1,5 @@
 """
-History page — light design (from tecms-user-app.jsx). NEW feature.
+History page — light design (from sendblaster-user-app.jsx). NEW feature.
 
 A permanent record of completed (live) campaign sends, with totals and an
 Export to CSV.
@@ -167,7 +167,7 @@ class HistoryPage(QWidget):
             self._flash("Nothing to export yet.", False)
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export history", "tecms-history.csv", "CSV files (*.csv)")
+            self, "Export history", "sendblaster-history.csv", "CSV files (*.csv)")
         if not path:
             return
         with open(path, "w", newline="", encoding="utf-8") as f:

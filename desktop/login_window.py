@@ -1,9 +1,9 @@
 """
-The TECMS desktop login screen — two-panel light design.
+The SendBlaster desktop login screen — two-panel light design.
 
 Left: the sign-in form (logo, Welcome back, email/password/access-code,
 gradient "Sign in" button). Right: the blue gradient marketing panel with a
-headline and three stats. Matches tecms-user-app.jsx.
+headline and three stats. Matches sendblaster-user-app.jsx.
 
 The network call runs on a background worker so the window stays responsive.
 """
@@ -85,7 +85,7 @@ class LoginWindow(QWidget):
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         brand_col = QVBoxLayout()
         brand_col.setSpacing(0)
-        brand_name = QLabel("TECMS")
+        brand_name = QLabel("SendBlaster")
         brand_name.setObjectName("brandName")
         brand_sub = QLabel("Nebs-IT Solution")
         brand_sub.setObjectName("brandSub")

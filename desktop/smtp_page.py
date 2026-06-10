@@ -1,5 +1,5 @@
 """
-Email SMTP page — light design (from tecms-user-app.jsx).
+Email SMTP page — light design (from sendblaster-user-app.jsx).
 
 Sender accounts used to deliver campaigns. Upload a CSV/TXT (email;password)
 or add by hand, up to 10. Shows stat cards (loaded, daily capacity, resets

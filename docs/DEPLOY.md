@@ -1,4 +1,4 @@
-# TECMS — Deployment (DigitalOcean + Docker + Caddy)
+# SendBlaster — Deployment (DigitalOcean + Docker + Caddy)
 
 Target: the server brain runs 24/7 at **https://app.nebs-it.com**.
 Stack: MySQL + Laravel (PHP-FPM) + Caddy (automatic HTTPS), all via Docker.
@@ -14,7 +14,7 @@ Stack: MySQL + Laravel (PHP-FPM) + Caddy (automatic HTTPS), all via Docker.
 4. Plan: **Basic → Regular → $6/mo** (1 GB) is fine to start.
 5. Region: pick the closest (e.g. Singapore/Bangalore for Bangladesh).
 6. Authentication: **SSH key** (preferred) or a strong password.
-7. Hostname: `tecms`. Click **Create Droplet**.
+7. Hostname: `sendblaster`. Click **Create Droplet**.
 8. Copy the droplet's **public IP address** (e.g. `159.xx.xx.xx`).
 
 ### 2. Point the domain
@@ -37,7 +37,7 @@ yourself). I'll handle the rest.
 curl -fsSL https://get.docker.com | sh
 
 # 2. Get the code
-git clone <repo-url> tecms && cd tecms
+git clone <repo-url> sendblaster && cd sendblaster
 #   (or copy the project folder up to the server)
 
 # 3. Configuration
@@ -72,12 +72,12 @@ Migrations run automatically on first boot (see `server/docker/entrypoint.sh`).
 ## Daily backups (Stage D)
 A cron job dumps the database nightly and keeps the last 7 days:
 ```bash
-0 2 * * *  docker compose exec -T db mysqldump -uroot -p"$DB_PASSWORD" tecms \
-           | gzip > /root/backups/tecms-$(date +\%F).sql.gz
+0 2 * * *  docker compose exec -T db mysqldump -uroot -p"$DB_PASSWORD" sendblaster \
+           | gzip > /root/backups/sendblaster-$(date +\%F).sql.gz
 ```
 Plus a tested restore before launch.
 
 ## Update later
 ```bash
-cd tecms && git pull && docker compose up -d --build
+cd sendblaster && git pull && docker compose up -d --build
 ```

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TECMS — Admin Login</title>
+    <title>SendBlaster — Admin Login</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -56,7 +56,7 @@
 </head>
 <body>
     <div class="card">
-        <div class="brand">TECMS</div>
+        <div class="brand">SendBlaster</div>
         <h1>Admin Login</h1>
         <p class="sub">Sign in with your email, password, and today's access code.</p>
 
@@ -103,8 +103,8 @@
 
                 if (response.ok) {
                     // Remember the login "pass" and who we are, then go to Admin Home.
-                    localStorage.setItem('tecms_token', data.token);
-                    localStorage.setItem('tecms_user', JSON.stringify(data.user));
+                    localStorage.setItem('sendblaster_token', data.token);
+                    localStorage.setItem('sendblaster_user', JSON.stringify(data.user));
                     result.className = 'result ok';
                     result.textContent = '✅ ' + (data.message || 'Login successful.') +
                         ' Taking you in...';
